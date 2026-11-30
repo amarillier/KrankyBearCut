@@ -103,3 +103,5 @@ func safeName(s string) string {
 	}
 	return b.String()
 }
+
+type bytesBuffer = bytes.Buffer

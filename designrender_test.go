@@ -60,7 +60,7 @@ func TestRenderShowsMaterialColor(t *testing.T) {
 	d := testDesign()
 	d.AssignPiece(1, cutcore.Material{Name: "red", Color: cutcore.Color{R: 220, G: 20, B: 20}}, false)
 	v := fitView(d, 400, 300, 10)
-	img := renderDesign(d, 400, 300, v, color.White, -1)
+	img := renderDesign(d, 400, 300, v, color.White, nil)
 
 	cx, cy := v.toScreen(cutcore.Point{X: 50, Y: 50})
 	r, g, b, _ := img.At(int(cx), int(cy)).RGBA()
@@ -81,7 +81,7 @@ func TestRenderShowsMaterialColor(t *testing.T) {
 }
 
 func TestRenderNilDesignIsJustBackground(t *testing.T) {
-	img := renderDesign(nil, 20, 20, viewXform{scale: 1}, color.White, -1)
+	img := renderDesign(nil, 20, 20, viewXform{scale: 1}, color.White, nil)
 	if img.Bounds().Dx() != 20 {
 		t.Fatal("wrong size")
 	}

@@ -70,8 +70,9 @@ func unassignedFillFor(bg color.Color) color.NRGBA {
 
 // renderDesign draws the design: closed outlines filled with their material
 // color (grey while unassigned), biggest first so nested pieces show on top,
-// then every outline as a thin line. highlight, if >= 0, is drawn heavier.
-func renderDesign(d *cutcore.Design, w, h int, v viewXform, bg color.Color, highlight int) image.Image {
+// then every outline as a thin line. Paths in highlight are drawn in red, heavier,
+// with a red wash over closed pieces so even tiny dashes can be found.
+func renderDesign(d *cutcore.Design, w, h int, v viewXform, bg color.Color, highlight map[int]bool) image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(img, img.Bounds(), image.NewUniform(bg), image.Point{}, draw.Src)
 	if d == nil {
@@ -107,11 +108,24 @@ func renderDesign(d *cutcore.Design, w, h int, v viewXform, bg color.Color, high
 		}
 		r.ClosePath()
 		r.Draw(img, img.Bounds(), image.NewUniform(fill), image.Point{})
+		if highlight[i] {
+			r2 := vector.NewRasterizer(w, h)
+			for k, pt := range p.Points {
+				x, y := v.toScreen(pt)
+				if k == 0 {
+					r2.MoveTo(float32(x), float32(y))
+				} else {
+					r2.LineTo(float32(x), float32(y))
+				}
+			}
+			r2.ClosePath()
+			r2.Draw(img, img.Bounds(), image.NewUniform(color.NRGBA{230, 30, 30, 110}), image.Point{})
+		}
 	}
 
 	for i := range d.Paths {
 		p := &d.Paths[i]
-		hl := i == highlight
+		hl := highlight[i]
 		if !p.Closed {
 			// Open lines (fold/score) may cross any piece, so draw them with a
 			// casing: a wide stroke in one tone, a thin core in the other.
@@ -127,6 +141,11 @@ func renderDesign(d *cutcore.Design, w, h int, v viewXform, bg color.Color, high
 			for k := 1; k < len(p.Points); k++ {
 				x0, y0 := v.toScreen(p.Points[k-1])
 				x1, y1 := v.toScreen(p.Points[k])
+				if hl {
+					line(img, x0-2, y0-2, x1-2, y1-2, color.NRGBA{255, 255, 255, 255}, 6)
+					line(img, x0-1, y0-1, x1-1, y1-1, color.NRGBA{230, 30, 30, 255}, 4)
+					continue
+				}
 				line(img, x0-1, y0-1, x1-1, y1-1, outer, 3)
 				line(img, x0, y0, x1, y1, core, 1)
 			}

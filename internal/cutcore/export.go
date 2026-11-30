@@ -10,7 +10,12 @@ import (
 // entities, which Silhouette Studio (Basic Edition included) imports as cut
 // lines. Units are mm. Y is flipped because DXF is Y-up while Design is Y-down.
 // Each color becomes its own layer, so Studio can cut by layer or line color.
-func WriteDXF(w io.Writer, order []Path) error {
+func WriteDXF(w io.Writer, order []Path) error { return WriteDXFPage(w, order, 0) }
+
+// WriteDXFPage is WriteDXF for a page pageH mm tall: Y is flipped against the
+// page height, so a layout built top-left on a mat lands in the positive
+// quadrant, like the mat. With pageH <= 0 it just negates Y.
+func WriteDXFPage(w io.Writer, order []Path, pageH float64) error {
 	var b strings.Builder
 	g := func(code int, val any) { fmt.Fprintf(&b, "%d\n%v\n", code, val) }
 
@@ -36,7 +41,7 @@ func WriteDXF(w io.Writer, order []Path) error {
 		}
 		for _, pt := range p.Points {
 			g(10, fmt.Sprintf("%.4f", pt.X))
-			g(20, fmt.Sprintf("%.4f", -pt.Y))
+			g(20, fmt.Sprintf("%.4f", pageH-pt.Y))
 		}
 	}
 	g(0, "ENDSEC")
@@ -47,11 +52,19 @@ func WriteDXF(w io.Writer, order []Path) error {
 
 // WriteSVG writes ordered paths as SVG (mm user units), one <path> per cut in
 // cutting order, stroked in its own color, for Designer Edition and above.
-func WriteSVG(w io.Writer, order []Path) error {
+func WriteSVG(w io.Writer, order []Path) error { return WriteSVGPage(w, order, 0, 0) }
+
+// WriteSVGPage is WriteSVG for a page of pageW x pageH mm: the SVG is exactly
+// the page (viewBox from the origin), so pieces keep their mat positions. With
+// no page size it fits the artwork's bounds.
+func WriteSVGPage(w io.Writer, order []Path, pageW, pageH float64) error {
 	d := &Design{Paths: order}
 	min, max := d.Bounds()
 	if len(order) == 0 {
 		min, max = Point{}, Point{}
+	}
+	if pageW > 0 && pageH > 0 {
+		min, max = Point{}, Point{pageW, pageH}
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%.3fmm" height="%.3fmm" viewBox="%.3f %.3f %.3f %.3f">`+"\n",

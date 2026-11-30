@@ -28,7 +28,7 @@ type designView struct {
 	d          *cutcore.Design
 	zoom       float64
 	panX, panY float64
-	highlight  int
+	highlight  map[int]bool
 
 	// onTap is called with the path ID under a click (-1 for none).
 	onTap func(id int, secondary bool)
@@ -37,7 +37,7 @@ type designView struct {
 }
 
 func newDesignView(onTap func(id int, secondary bool)) *designView {
-	v := &designView{zoom: 1, highlight: -1, onTap: onTap}
+	v := &designView{zoom: 1, onTap: onTap}
 	v.raster = canvas.NewRaster(v.generate)
 	v.raster.ScaleMode = canvas.ImageScaleSmooth
 	v.raster.SetMinSize(fyne.NewSize(minViewSize, minViewSize))
@@ -52,7 +52,7 @@ func (v *designView) CreateRenderer() fyne.WidgetRenderer {
 // SetDesign shows a new design, fitted to the window.
 func (v *designView) SetDesign(d *cutcore.Design) {
 	v.d = d
-	v.highlight = -1
+	v.highlight = nil
 	v.Fit()
 }
 
@@ -62,9 +62,53 @@ func (v *designView) Fit() {
 	v.Refresh()
 }
 
-// SetHighlight marks one path with a heavier red line (-1 clears it).
+// SetHighlight marks one path in red (-1 clears it).
 func (v *designView) SetHighlight(id int) {
-	v.highlight = id
+	if id < 0 {
+		v.SetHighlights(nil)
+		return
+	}
+	v.SetHighlights([]int{id})
+}
+
+// SetHighlights marks several paths in red; nil or empty clears the marking.
+func (v *designView) SetHighlights(ids []int) {
+	v.highlight = nil
+	if len(ids) > 0 {
+		v.highlight = make(map[int]bool, len(ids))
+		for _, id := range ids {
+			v.highlight[id] = true
+		}
+	}
+	v.Refresh()
+}
+
+// ZoomTo zooms and pans so the given paths fill the view, with some air around
+// them. Fit() undoes it.
+func (v *designView) ZoomTo(ids []int) {
+	s := v.Size()
+	if v.d == nil || len(ids) == 0 || s.Width <= 0 || s.Height <= 0 {
+		return
+	}
+	sub := &cutcore.Design{}
+	for _, id := range ids {
+		if id >= 0 && id < len(v.d.Paths) {
+			sub.Paths = append(sub.Paths, v.d.Paths[id])
+		}
+	}
+	lo, hi := sub.Bounds()
+	if math.IsInf(lo.X, 0) {
+		return
+	}
+	w, h := float64(s.Width), float64(s.Height)
+	base := fitView(v.d, w, h, viewMargin)
+	bw, bh := math.Max(hi.X-lo.X, 1), math.Max(hi.Y-lo.Y, 1) // 1mm floor for a lone dash
+	target := math.Min((w-2*viewMargin*3)/bw, (h-2*viewMargin*3)/bh)
+	z := math.Max(minZoom, math.Min(maxZoom, target/base.scale))
+	cx, cy := (lo.X+hi.X)/2, (lo.Y+hi.Y)/2
+	v.zoom = z
+	v.panX = -(base.scale*cx + base.ox - w/2) * z
+	v.panY = -(base.scale*cy + base.oy - h/2) * z
 	v.Refresh()
 }
 
@@ -88,7 +132,7 @@ func (v *designView) generate(w, h int) image.Image {
 	s := v.Size()
 	bg := theme.Color(theme.ColorNameBackground)
 	if s.Width <= 0 || s.Height <= 0 || v.d == nil {
-		return renderDesign(nil, w, h, viewXform{scale: 1}, bg, -1)
+		return renderDesign(nil, w, h, viewXform{scale: 1}, bg, nil)
 	}
 	k := float64(w) / float64(s.Width) // device pixels per Fyne unit
 	f := v.xform(float64(s.Width), float64(s.Height))

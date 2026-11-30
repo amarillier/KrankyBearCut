@@ -273,3 +273,28 @@ func TestSidecarNotCreatedWhenNothingAssigned(t *testing.T) {
 		t.Errorf("cleared assignments still in sidecar: %+v", s.Paths)
 	}
 }
+
+// Clicking one dash of a dashed fold line selects the whole line, and never a
+// separate line elsewhere.
+func TestAssignPieceOnDashSelectsWholeDashedLine(t *testing.T) {
+	d := &Design{}
+	for i := 0; i < 6; i++ { // a dashed line: 1.3mm dashes, 4.4mm gaps
+		y := float64(i) * 5.7
+		d.Paths = append(d.Paths, Path{ID: i, Color: red, Points: []Point{{0, y}, {0, y + 1.3}}})
+	}
+	d.Paths = append(d.Paths, Path{ID: 6, Color: red, Points: []Point{{500, 0}, {500, 1.3}}}) // far away
+	d.Analyze()
+	d.AssignPiece(2, Material{"score", blue}, true)
+	for i := 0; i < 6; i++ {
+		if d.Paths[i].Material != "score" {
+			t.Errorf("dash %d not assigned with its line", i)
+		}
+	}
+	if d.Paths[6].Material != "" {
+		t.Error("an unrelated line far away must not be swept in")
+	}
+	d.UnassignPiece(5, true)
+	if got := len(d.Unassigned()); got != 7 {
+		t.Errorf("unassigning one dash should clear the whole line, %d unassigned", got)
+	}
+}

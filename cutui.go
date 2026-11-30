@@ -37,11 +37,12 @@ type cutUI struct {
 	mats   []cutcore.Material
 	active int // index into mats, or -1
 
-	view   *designView
-	list   *widget.List
-	status *widget.Label
-	passes *widget.Label
-	inside *widget.Check
+	view     *designView
+	list     *widget.List
+	status   *widget.Label
+	passList *widget.List
+	passRows []passRow
+	inside   *widget.Check
 
 	note         string // extra status text, e.g. how many assignments were restored
 	recents      []string
@@ -70,8 +71,17 @@ func newCutUI(a fyne.App, win fyne.Window) *cutUI {
 	u.view = newDesignView(u.tapped)
 	u.status = widget.NewLabel("")
 	u.status.Wrapping = fyne.TextWrapWord
-	u.passes = widget.NewLabel("")
-	u.passes.Wrapping = fyne.TextWrapWord
+	u.passList = widget.NewList(
+		func() int { return len(u.passRows) },
+		func() fyne.CanvasObject {
+			l := widget.NewLabel("pass")
+			l.Truncation = fyne.TextTruncateEllipsis
+			return l
+		},
+		func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(u.passRows[i].Text) },
+	)
+	u.passList.OnSelected = func(id widget.ListItemID) { u.selectPass(id) }
+	u.passList.OnUnselected = func(widget.ListItemID) { u.view.SetHighlights(nil) }
 	u.inside = widget.NewCheck("Include cut-outs inside the piece", nil)
 	u.inside.SetChecked(true)
 
@@ -118,12 +128,13 @@ func (u *cutUI) content() fyne.CanvasObject {
 		container.NewVBox(u.inside, rest),
 		nil, nil, u.list)
 
-	passScroll := container.NewVScroll(u.passes)
-	passScroll.SetMinSize(fyne.NewSize(0, 130))
+	passSpace := canvas.NewRectangle(color.Transparent)
+	passSpace.SetMinSize(fyne.NewSize(0, 175))
+	passScroll := container.NewStack(passSpace, u.passList)
 	right := container.NewBorder(
 		nil,
 		container.NewVBox(widget.NewSeparator(), u.status, widget.NewSeparator(),
-			widget.NewLabelWithStyle("Cutting passes", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			widget.NewLabelWithStyle("Cutting passes (click one to show it)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 			passScroll, export),
 		nil, nil, matBox)
 
@@ -131,7 +142,7 @@ func (u *cutUI) content() fyne.CanvasObject {
 		widget.NewLabel("Click a piece to assign the selected material · right-click removes · wheel zooms · drag pans")),
 		nil, nil, u.view)
 	split := container.NewHSplit(left, right)
-	split.Offset = 0.68
+	split.Offset = 0.6
 	return split
 }
 
@@ -235,7 +246,8 @@ func (u *cutUI) refresh() {
 	switch {
 	case u.design == nil:
 		u.status.SetText("Open a design (File ▸ Open Design…, Ctrl/Cmd+O). SVG exported from Silhouette Studio works.")
-		u.passes.SetText("")
+		u.passRows = nil
+		u.passList.Refresh()
 		return
 	default:
 		total, un := len(u.design.Paths), len(u.design.Unassigned())
@@ -245,15 +257,26 @@ func (u *cutUI) refresh() {
 		}
 		u.status.SetText(msg)
 	}
-	u.passes.SetText(u.passSummary())
+	u.passRows = u.buildPassRows()
+	u.passList.UnselectAll()
+	u.passList.Refresh()
 }
 
-// passSummary lists the cutting passes in the order Sequence will use: one per
-// material (or per color for outlines with no material), by first appearance.
-func (u *cutUI) passSummary() string {
+// passRow is one line of the cutting-pass list: what it is called, a plain
+// description of what is in it, and which outlines belong to it.
+type passRow struct {
+	Text string
+	IDs  []int
+}
+
+// buildPassRows lists the cutting passes in the order PlanExport uses: one per
+// material (or per imported color for outlines with no material), by first
+// appearance. Each row says what is in the pass, so "no material yet" is never a
+// mystery: "3 pieces, 1 dashed line (20 dashes)".
+func (u *cutUI) buildPassRows() []passRow {
 	var keys []string
 	label := map[string]string{}
-	count := map[string]int{}
+	ids := map[string][]int{}
 	for i := range u.design.Paths {
 		p := &u.design.Paths[i]
 		k := p.GroupKey()
@@ -262,16 +285,91 @@ func (u *cutUI) passSummary() string {
 			if p.Material != "" {
 				label[k] = p.Material
 			} else {
-				label[k] = fmt.Sprintf("Unassigned #%02x%02x%02x", p.Color.R, p.Color.G, p.Color.B)
+				label[k] = fmt.Sprintf("No material yet (imported #%02x%02x%02x)", p.Color.R, p.Color.G, p.Color.B)
 			}
 		}
-		count[k]++
+		ids[k] = append(ids[k], i)
 	}
-	var b strings.Builder
-	for i, k := range keys {
-		fmt.Fprintf(&b, "%d. %s – %d outlines\n", i+1, label[k], count[k])
+	unassignedGroups := 0
+	for _, k := range keys {
+		if strings.HasPrefix(k, "c:") {
+			unassignedGroups++
+		}
 	}
-	return strings.TrimRight(b.String(), "\n")
+	rows := make([]passRow, 0, len(keys))
+	for n, k := range keys {
+		if strings.HasPrefix(k, "c:") && unassignedGroups == 1 {
+			label[k] = "No material yet" // one such group: its imported color means nothing to the user
+		}
+		rows = append(rows, passRow{
+			Text: fmt.Sprintf("%d. %s – %s", n+1, label[k], u.describe(ids[k])),
+			IDs:  ids[k],
+		})
+	}
+	return rows
+}
+
+// describe says what a set of outlines is: closed pieces, dashed lines (with
+// their dash count) and loose lines.
+func (u *cutUI) describe(ids []int) string {
+	pieces, dashes, lines := 0, 0, 0
+	seen := map[int]bool{}
+	inSet := map[int]bool{}
+	for _, id := range ids {
+		inSet[id] = true
+	}
+	for _, id := range ids {
+		p := &u.design.Paths[id]
+		if p.Closed {
+			pieces++
+			continue
+		}
+		if seen[id] {
+			continue
+		}
+		n := 0
+		for _, g := range u.design.LineGroup(id) {
+			if inSet[g] && !seen[g] {
+				seen[g] = true
+				n++
+			}
+		}
+		if n > 1 {
+			lines++
+			dashes += n
+		} else {
+			lines++
+		}
+	}
+	var parts []string
+	if pieces > 0 {
+		parts = append(parts, plural(pieces, "piece", "pieces"))
+	}
+	if lines > 0 {
+		s := plural(lines, "line", "lines")
+		if dashes > 0 {
+			s = plural(lines, "dashed line", "dashed lines") + fmt.Sprintf(" (%d dashes)", dashes)
+		}
+		parts = append(parts, s)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+// selectPass highlights every outline of a pass and zooms to them, so even a
+// row of tiny dashes can be found. Fit view returns to the whole design.
+func (u *cutUI) selectPass(id widget.ListItemID) {
+	if id < 0 || id >= len(u.passRows) {
+		return
+	}
+	u.view.SetHighlights(u.passRows[id].IDs)
+	u.view.ZoomTo(u.passRows[id].IDs)
 }
 
 // ── Materials list ───────────────────────────────────────────────────────────
@@ -420,34 +518,126 @@ func (u *cutUI) exportPasses() {
 	u.exportOptions()
 }
 
+// Export preferences, remembered between runs.
+const (
+	prefExportFormat  = "exportFormat" // 0 = DXF, 1 = SVG
+	prefExportArrange = "exportArrange"
+	prefExportMat     = "exportMat"
+	prefExportMargin  = "exportMargin"
+	prefExportGap     = "exportGap"
+	prefExportDir     = "exportDir"
+)
+
+// matSizes are the cutting-area presets. Letter matches the page Silhouette
+// Studio itself writes into its SVG exports.
+var matSizes = []struct {
+	Label string
+	W, H  float64
+}{
+	{"Letter, 8.5 × 11 in", 215.9, 279.4},
+	{"12 × 12 in", 304.8, 304.8},
+	{"A4, 210 × 297 mm", 210, 297},
+	{"12 × 24 in", 304.8, 609.6},
+}
+
+// exportPrefs are the export dialog's remembered choices.
+type exportPrefs struct {
+	Format      int // 0 = DXF, 1 = SVG
+	Arrange     bool
+	Mat         int
+	Margin, Gap string
+}
+
+func (u *cutUI) loadExportPrefs() exportPrefs {
+	p := u.app.Preferences()
+	return exportPrefs{
+		Format:  clampIndex(p.IntWithFallback(prefExportFormat, 0), 2),
+		Arrange: p.BoolWithFallback(prefExportArrange, true),
+		Mat:     clampIndex(p.IntWithFallback(prefExportMat, 0), len(matSizes)),
+		Margin:  p.StringWithFallback(prefExportMargin, "10"),
+		Gap:     p.StringWithFallback(prefExportGap, "5"),
+	}
+}
+
+func (u *cutUI) saveExportPrefs(e exportPrefs) {
+	p := u.app.Preferences()
+	p.SetInt(prefExportFormat, e.Format)
+	p.SetBool(prefExportArrange, e.Arrange)
+	p.SetInt(prefExportMat, e.Mat)
+	p.SetString(prefExportMargin, e.Margin)
+	p.SetString(prefExportGap, e.Gap)
+}
+
 func (u *cutUI) exportOptions() {
+	saved := u.loadExportPrefs()
 	format := widget.NewSelect([]string{"DXF (all Silhouette Studio editions)", "SVG (Designer Edition and up)"}, nil)
-	format.SetSelectedIndex(0)
+	format.SetSelectedIndex(saved.Format)
+
+	labels := make([]string, len(matSizes))
+	for i, m := range matSizes {
+		labels[i] = m.Label
+	}
+	mat := widget.NewSelect(labels, nil)
+	mat.SetSelectedIndex(saved.Mat)
+
 	margin := widget.NewEntry()
-	margin.SetText("10")
+	margin.SetText(saved.Margin)
+	gap := widget.NewEntry()
+	gap.SetText(saved.Gap)
+
+	arrange := widget.NewCheck("Arrange each pass's pieces in a compact cluster", func(on bool) {
+		if on {
+			mat.Enable()
+			gap.Enable()
+		} else {
+			mat.Disable()
+			gap.Disable()
+		}
+	})
+	arrange.SetChecked(saved.Arrange)
+
 	dialog.ShowForm("Export cutting passes", "Choose folder…", "Cancel",
 		[]*widget.FormItem{
 			widget.NewFormItem("Format", format),
+			widget.NewFormItem("Layout", arrange),
+			widget.NewFormItem("Mat size", mat),
 			widget.NewFormItem("Mat margin (mm)", margin),
+			widget.NewFormItem("Gap between pieces (mm)", gap),
 		},
 		func(ok bool) {
 			if !ok {
 				return
 			}
-			m, err := strconv.ParseFloat(strings.TrimSpace(margin.Text), 64)
-			if err != nil || m < 0 {
-				dialog.ShowInformation("Margin", "Enter the margin as a number of millimetres, 0 or more.", u.win)
+			m, err1 := strconv.ParseFloat(strings.TrimSpace(margin.Text), 64)
+			g, err2 := strconv.ParseFloat(strings.TrimSpace(gap.Text), 64)
+			if err1 != nil || err2 != nil || m < 0 || g < 0 {
+				dialog.ShowInformation("Numbers needed", "Enter the margin and gap as a number of millimetres, 0 or more.", u.win)
 				return
 			}
+			u.saveExportPrefs(exportPrefs{
+				Format: format.SelectedIndex(), Arrange: arrange.Checked, Mat: mat.SelectedIndex(),
+				Margin: strings.TrimSpace(margin.Text), Gap: strings.TrimSpace(gap.Text),
+			})
+
 			ext := "dxf"
 			if format.SelectedIndex() == 1 {
 				ext = "svg"
 			}
-			u.chooseFolderAndWrite(ext, m)
+			ms := matSizes[clampIndex(mat.SelectedIndex(), len(matSizes))]
+			u.chooseFolderAndWrite(ext, cutcore.ExportOptions{
+				Arrange: arrange.Checked, MatW: ms.W, MatH: ms.H, Margin: m, Gap: g,
+			})
 		}, u.win)
 }
 
-func (u *cutUI) chooseFolderAndWrite(ext string, margin float64) {
+func clampIndex(i, n int) int {
+	if i < 0 || i >= n {
+		return 0
+	}
+	return i
+}
+
+func (u *cutUI) chooseFolderAndWrite(ext string, opt cutcore.ExportOptions) {
 	dlg := dialog.NewFolderOpen(func(dir fyne.ListableURI, err error) {
 		if err != nil {
 			dialog.ShowError(err, u.win)
@@ -456,22 +646,40 @@ func (u *cutUI) chooseFolderAndWrite(ext string, margin float64) {
 		if dir == nil {
 			return
 		}
-		u.design.Analyze()
-		base := strings.TrimSuffix(filepath.Base(u.file), filepath.Ext(u.file))
-		files, err := cutcore.WriteGroupFiles(dir.Path(), base, ext, cutcore.Sequence(u.design), margin)
-		if err != nil {
-			dialog.ShowError(err, u.win)
-			return
-		}
-		names := make([]string, len(files))
-		for i, f := range files {
-			names[i] = filepath.Base(f)
-		}
-		dialog.ShowInformation("Export complete",
-			fmt.Sprintf("Wrote %d files to\n%s\n\n%s\n\nOpen each in Silhouette Studio in turn, load that material, and cut.",
-				len(files), dir.Path(), strings.Join(names, "\n")), u.win)
+		u.app.Preferences().SetString(prefExportDir, dir.Path())
+		u.writeExport(dir.Path(), ext, opt)
 	}, u.win)
+	// Start where the last export went (SetLocation is safe before Show;
+	// Resize is not).
+	if last := u.app.Preferences().String(prefExportDir); last != "" {
+		if l, err := storage.ListerForURI(storage.NewFileURI(last)); err == nil {
+			dlg.SetLocation(l)
+		}
+	}
 	dlg.Show()
+}
+
+// writeExport plans the passes, writes the files and reports what happened.
+func (u *cutUI) writeExport(dir, ext string, opt cutcore.ExportOptions) {
+	base := strings.TrimSuffix(filepath.Base(u.file), filepath.Ext(u.file))
+	sheets := cutcore.PlanExport(u.design, opt)
+	files, err := cutcore.WriteSheets(dir, base, ext, sheets, opt)
+	if err != nil {
+		dialog.ShowError(err, u.win)
+		return
+	}
+	var lines []string
+	oversize := 0
+	for i, f := range files {
+		lines = append(lines, fmt.Sprintf("%s  (%d outlines)", filepath.Base(f), len(sheets[i].Paths)))
+		oversize += sheets[i].Oversize
+	}
+	msg := fmt.Sprintf("Wrote %d files to\n%s\n\n%s\n\nOpen each in Silhouette Studio in turn, load that material, and cut.",
+		len(files), dir, strings.Join(lines, "\n"))
+	if oversize > 0 {
+		msg += fmt.Sprintf("\n\n%d piece(s) are larger than the mat and were placed as they are; check them before cutting.", oversize)
+	}
+	dialog.ShowInformation("Export complete", msg, u.win)
 }
 
 var errUnsupported = errors.New("only SVG designs can be opened so far")

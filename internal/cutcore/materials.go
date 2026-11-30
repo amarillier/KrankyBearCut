@@ -1,5 +1,7 @@
 package cutcore
 
+import "sort"
+
 // Material names a paper, cardstock or vinyl and the swatch color to show for
 // it. Pieces are assigned a material by hand (the preview picture in a design
 // rarely matches the real stock), and each material becomes one cutting pass.
@@ -66,6 +68,9 @@ func (d *Design) AssignPiece(id int, m Material, withInside bool) {
 }
 
 func (d *Design) pieceIDs(id int, withInside bool) []int {
+	if id >= 0 && id < len(d.Paths) && !d.Paths[id].Closed {
+		return d.LineGroup(id) // a dashed fold line is one thing, not 23 dashes
+	}
 	ids := []int{id}
 	if withInside {
 		for _, c := range d.Descendants(id) {
@@ -133,4 +138,37 @@ func segDist(a, b, pt Point) float64 {
 		t = max(0, min(1, t/l2))
 	}
 	return dist(pt, Point{a.X + t*vx, a.Y + t*vy})
+}
+
+// LineGroup returns the open path id together with the other open paths that
+// form one dashed line with it: chains of free-standing open paths whose
+// bounding boxes are within dashJoinGap of each other.
+func (d *Design) LineGroup(id int) []int {
+	if id < 0 || id >= len(d.Paths) || d.Paths[id].Closed {
+		return []int{id}
+	}
+	var open []int
+	boxes := map[int]*unit{}
+	for i := range d.Paths {
+		if p := &d.Paths[i]; !p.Closed && len(p.Points) > 0 {
+			lo, hi := pathBounds(p.Points)
+			boxes[i] = &unit{min: lo, max: hi}
+			open = append(open, i)
+		}
+	}
+	seen := map[int]bool{id: true}
+	queue, group := []int{id}, []int{id}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, o := range open {
+			if !seen[o] && bboxGap(boxes[cur], boxes[o]) <= dashJoinGap {
+				seen[o] = true
+				queue = append(queue, o)
+				group = append(group, o)
+			}
+		}
+	}
+	sort.Ints(group)
+	return group
 }
