@@ -1,0 +1,96 @@
+identity:
+    name: KrankyBearCut
+    id: com.github.amarillier.KrankyBearCut
+    version: "0.1.0"
+    publisher: 'Allan Marillier, 2025-'
+    vendor: Allan Marillier
+    url: 'https://github.com/amarillier/KrankyBearCut'
+    description: KrankyBear Cut - Cross-platform Fyne application
+    license: GPL v3
+    license_file: LICENSE
+    icons:
+        ico: assets/images/KrankyBearCut.ico
+        png: assets/images/KrankyBearCut.png
+binaries:
+    - os: windows
+      arch: amd64
+      path: bin/KrankyBearCut.exe
+    - os: darwin
+      arch: amd64
+      path: bin/krankybear-cut-macos-amd64
+    - os: darwin
+      arch: arm64
+      path: bin/krankybear-cut-macos-arm64
+    - os: linux
+      arch: amd64
+      path: bin/krankybear-cut-linux-amd64
+    - os: linux
+      arch: arm64
+      path: bin/krankybear-cut-linux-arm64
+payload:
+    - source: assets/i18n
+      dest: assets/i18n
+      recursive: true
+    - source: ReleaseNotes.md
+      dest: ''
+    - source: assets/mesa-win/opengl32.dll
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/libgallium_wgl.dll
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/.force-mesa-fallback.sample
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/.force-mesa-compat.sample
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/.force-mesa-performance.sample
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/MESA_VERSION
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/MESA-NOTICE.txt
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/MESA-LICENSE.rst
+      dest: mesa-fallback
+      os:
+        - windows
+    - source: assets/mesa-win/licenses
+      dest: mesa-fallback/licenses
+      recursive: true
+      os:
+        - windows
+install:
+    windows: $PROGRAMFILES64\KrankyBearCut
+    macos: /Applications/KrankyBearCut.app
+    linux: /opt/KrankyBearCut
+install_experience:
+    launch_after_install: true
+    desktop_shortcut: true
+    autostart_at_login: true
+windows:
+    upgrade_guid: '{233D63FC-9B9B-4D38-8652-D7D52484A9D4}'
+    exe_name: KrankyBearCut.exe
+    install_scope: ask
+macos:
+    bundle_executable: KrankyBearCut
+targets:
+    - deb
+    - rpm
+    - macpkg
+    - winexe
+    - winmsi
+output:
+    dir: installers
+    filename_template: '{{.Identity.Name}}_{{.Identity.Version}}_{{.Arch}}'
+    clean_old_versions: true

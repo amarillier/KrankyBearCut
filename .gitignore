@@ -1,0 +1,37 @@
+# Built binaries and installers
+/bin/
+/installers/
+/dist/
+/template
+*.exe~
+*.so
+*.dylib
+# Mesa3D software-OpenGL DLLs (~76 MB): fetched by build/tools/get-mesa.sh, never committed.
+# assets/mesa-win/MESA_VERSION, the licence texts and the .force-mesa-*.sample files ARE tracked.
+*.dll
+/mesa-staging/
+*.7z
+*.exe
+*.msi
+*.pkg
+*.deb
+*.rpm
+
+# Local build config (hosts, users, share names): copy build/hosts.env.sample to build/hosts.env
+/build/hosts.env
+# Retired scripts kept for reference
+/build/legacy/
+
+# Update checker data
+latestcheck*.json
+*.log
+.env
+.env.*
+.claude/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
