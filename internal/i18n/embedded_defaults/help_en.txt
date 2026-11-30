@@ -2,8 +2,109 @@
 
 OVERVIEW
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Replace this placeholder help document with your application's help content.
-It is loaded via i18n.HelpBody(appName); {{app_name}} is substituted at runtime.
+{{app_name}} takes a design with several pieces, lets you say which paper, card or
+vinyl each piece is cut from, and writes one file per material. Each file is one
+cutting pass: open it in Silhouette Studio, load that material, cut, and move on to
+the next. No dragging pieces on and off the canvas between colors.
 
-Translators: the per-locale file is assets/i18n/help_<code>.txt; keep the section
-structure and replace only the prose.
+QUICK START
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. File > Open Design (Ctrl/Cmd+O), or drag an .svg file onto the window.
+   An SVG exported from Silhouette Studio works.
+2. Pick a material in the Materials list (top right).
+3. Click a piece on the canvas to give it that material. Repeat for each material.
+4. Check the Cutting passes list (bottom right): one row per material.
+5. File > Export Passes (Ctrl/Cmd+E), choose DXF or SVG and a folder.
+6. Open the first file in Silhouette Studio, load that material, and cut. Repeat
+   for each file.
+
+Your assignments are saved automatically beside the design, so you can close the
+app and come back to the same job.
+
+THE CANVAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Click            give the clicked piece the selected material
+  Right-click      remove the material from the clicked piece
+  Mouse wheel      zoom in or out at the pointer
+  Drag             pan
+  Fit view         show the whole design again
+
+Pieces with a material are filled with that material's color. Pieces with no
+material yet are a faint grey. A thin red outline marks the piece you last clicked.
+
+"Include cut-outs inside the piece" (on by default) gives a piece's holes, such as
+the diamonds cut out of a card front, the same material as the piece, because they
+are cut from the same sheet. Turn it off when the shapes inside a piece are
+separate pieces of a different paper that just sit on top of it.
+
+"Assign all unassigned" gives every outline that has no material yet the selected
+material.
+
+MATERIALS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+A material is a name and a swatch color, for example "Red cardstock". Use Add, Edit
+and Remove under Materials. Renaming or recoloring a material updates every piece
+using it. Removing one makes its pieces unassigned again. Your list is remembered
+between runs. Two materials with the same color are still two separate passes (for
+example green cardstock and green vinyl).
+
+The preview picture inside a design rarely matches your real paper, so you choose
+materials yourself instead of the app guessing from it.
+
+CUTTING PASSES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Each row of the Cutting passes list is one pass and says what is in it, for example
+"3 pieces, 1 dashed line (23 dashes)". Click a row to highlight everything in that
+pass in red and zoom to it. This is also the way to find tiny things such as a
+dashed fold line. "No material yet" lists everything you have not assigned.
+
+DASHED LINES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Silhouette Studio draws some lines, such as a fold or score line, as many short
+dashes. Click any one dash and the whole dashed line is assigned or cleared. Give it
+its own material (such as "Fold / score line") so it becomes its own pass.
+
+EXPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File > Export Passes writes one file per pass, named like
+    cat_01_White-cardstock.dxf   cat_02_Red-cardstock.dxf
+The number is the order of the pass. The app remembers your last choices.
+
+  Format    DXF works in every Silhouette Studio edition. SVG needs Designer
+            Edition or higher. Units are millimetres.
+  Layout    "Arrange each pass's pieces in a compact cluster" gathers the pieces
+            of each pass together on a mat, wherever they were in the design, so
+            you do not have to move them. A piece keeps its cut-outs. A piece is
+            turned 90 degrees only when it is too wide for the mat. If a pass
+            does not fit on one mat the extra mats are written as _mat2, _mat3,
+            and so on. A piece larger than the mat is placed as it is, with a
+            warning.
+  Mat size  Letter (8.5 x 11 in), 12 x 12 in, A4, or 12 x 24 in.
+  Margin    clear border on every side of the mat, in mm.
+  Gap       space between packed pieces, in mm.
+
+Inside each pass the pieces are cut in a sensible order: inner pieces before the
+piece around them, then the shortest travel for the blade.
+
+If a fold or score line has to line up with a cut piece on the same sheet, turn
+Layout off, so every pass keeps the original positions.
+
+If Silhouette Studio changes the size of an imported DXF, check its DXF import
+preferences, since DXF files do not carry units.
+
+SAVED INFORMATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Assignments   saved beside the design as <name>.svg.kbcut.json after every
+                change. If you export the design again from Silhouette Studio,
+                pieces are matched by shape, and anything that no longer matches
+                is left unassigned.
+  Recent files  File > Open Recent lists the last 10 designs.
+  Preferences   File > Preferences can reopen the last design at startup.
+  Export        format, layout, mat size, margin, gap and folder are remembered.
+
+LIMITS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Only SVG designs can be opened so far. DXF and picture (PNG, JPG) tracing are
+  planned.
+- The app does not talk to the cutter. It writes files for Silhouette Studio.
+- Direct cutting over USB may come later.

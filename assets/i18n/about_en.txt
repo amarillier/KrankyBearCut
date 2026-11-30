@@ -1,1 +1,1 @@
-A short one-line description of this application.
+Plan multi-material cutting jobs for Silhouette cutters: assign a material to each piece of a design and export one ready-to-cut file per material.

@@ -97,29 +97,9 @@ func renderDesign(d *cutcore.Design, w, h int, v viewXform, bg color.Color, high
 		if p.Material != "" {
 			fill = color.NRGBA{p.Color.R, p.Color.G, p.Color.B, 235}
 		}
-		r := vector.NewRasterizer(w, h)
-		for k, pt := range p.Points {
-			x, y := v.toScreen(pt)
-			if k == 0 {
-				r.MoveTo(float32(x), float32(y))
-			} else {
-				r.LineTo(float32(x), float32(y))
-			}
-		}
-		r.ClosePath()
-		r.Draw(img, img.Bounds(), image.NewUniform(fill), image.Point{})
+		fillPath(img, p.Points, v, fill)
 		if highlight[i] {
-			r2 := vector.NewRasterizer(w, h)
-			for k, pt := range p.Points {
-				x, y := v.toScreen(pt)
-				if k == 0 {
-					r2.MoveTo(float32(x), float32(y))
-				} else {
-					r2.LineTo(float32(x), float32(y))
-				}
-			}
-			r2.ClosePath()
-			r2.Draw(img, img.Bounds(), image.NewUniform(color.NRGBA{230, 30, 30, 110}), image.Point{})
+			fillPath(img, p.Points, v, color.NRGBA{230, 30, 30, 110})
 		}
 	}
 
@@ -219,4 +199,38 @@ func hitTest(d *cutcore.Design, v viewXform, x, y, tolPx float64) int {
 		return id
 	}
 	return d.PieceAt(pt)
+}
+
+// fillPath fills a closed polygon. The coverage buffer is sized to the
+// polygon's own on-screen box (clipped to the image), not the whole canvas:
+// allocating a full-window buffer per piece made redraws take most of a second.
+func fillPath(img *image.NRGBA, pts []cutcore.Point, v viewXform, c color.Color) {
+	if len(pts) < 3 {
+		return
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	sx := make([]float64, len(pts))
+	sy := make([]float64, len(pts))
+	for i, pt := range pts {
+		sx[i], sy[i] = v.toScreen(pt)
+		minX, maxX = math.Min(minX, sx[i]), math.Max(maxX, sx[i])
+		minY, maxY = math.Min(minY, sy[i]), math.Max(maxY, sy[i])
+	}
+	box := image.Rect(int(math.Floor(minX))-1, int(math.Floor(minY))-1, int(math.Ceil(maxX))+1, int(math.Ceil(maxY))+1).
+		Intersect(img.Bounds())
+	if box.Empty() {
+		return
+	}
+	r := vector.NewRasterizer(box.Dx(), box.Dy())
+	for i := range pts {
+		x, y := float32(sx[i]-float64(box.Min.X)), float32(sy[i]-float64(box.Min.Y))
+		if i == 0 {
+			r.MoveTo(x, y)
+		} else {
+			r.LineTo(x, y)
+		}
+	}
+	r.ClosePath()
+	r.Draw(img, box, image.NewUniform(c), image.Point{})
 }
