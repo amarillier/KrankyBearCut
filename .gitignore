@@ -21,6 +21,7 @@
 /build/hosts.env
 # Retired scripts kept for reference
 /build/legacy/
+/test/
 
 # Update checker data
 latestcheck*.json
@@ -35,3 +36,9 @@ latestcheck*.json
 *.swp
 *~
 .DS_Store
+
+# Stray binary from a plain `go build` in the repo root
+/cut
+
+# Saved material assignments sit beside each design
+*.kbcut.json

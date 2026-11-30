@@ -9,6 +9,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/systray"
 
@@ -47,6 +48,7 @@ func main() {
 	// softpipe the safe one. Accepted on every OS so one command line works everywhere; only acts on Windows.
 	mesaCompatFlag := flag.Bool(startup.MesaCompatFlagName, false, "Windows only: force the Mesa software-OpenGL fallback's safe, slower softpipe rasterizer (use if the app hangs after the first frame on a VM with a conservative virtual CPU, e.g. Proxmox kvm64/qemu64)")
 	mesaPerformanceFlag := flag.Bool(startup.MesaPerformanceFlagName, false, "Windows only: force the fast llvmpipe rasterizer even if this host's CPU looks like a conservative virtual CPU (only once you have confirmed it does not hang)")
+	openFlag := flag.String("open", "", "path of an SVG design to open at startup")
 	flag.Parse()
 
 	// Windows only (no-op elsewhere): prefer real hardware OpenGL, falling
@@ -65,8 +67,18 @@ func main() {
 	win := a.NewWindow(appName)
 	win.SetIcon(resourceKrankyBearCutPng)
 	win.Resize(mainWindowLaunchSize(a)) // restore previous size (size only - Fyne can't restore position)
-	win.SetMainMenu(buildMenu(a, win))
+	ui := newCutUI(a, win)
+	win.SetContent(ui.content())
+	ui.onMenuChange = func() { win.SetMainMenu(buildMenu(a, win, ui)) }
+	win.SetMainMenu(buildMenu(a, win, ui))
 	setupSystemTray(a, win)
+	if *openFlag != "" {
+		if err := ui.openPath(*openFlag); err != nil {
+			dialog.ShowError(err, win)
+		}
+	} else {
+		ui.reopenLastDesign()
+	}
 
 	// Closing the window quits the app. Deferred via fyne.Do so quit() runs on a
 	// clean loop iteration outside whatever callback triggered it — quitting
@@ -121,8 +133,18 @@ func quitApp(a fyne.App, win fyne.Window) {
 
 // ── Menu + tray (mirror each other; see CLAUDE.md "System tray + main menu") ──
 
-func buildMenu(a fyne.App, win fyne.Window) *fyne.MainMenu {
+func buildMenu(a fyne.App, win fyne.Window, ui *cutUI) *fyne.MainMenu {
+	openItem := fyne.NewMenuItem("Open Design…", ui.openDesign)
+	openItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyO, Modifier: fyne.KeyModifierShortcutDefault}
+	exportItem := fyne.NewMenuItem("Export Passes…", ui.exportPasses)
+	exportItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyE, Modifier: fyne.KeyModifierShortcutDefault}
 	fileMenu := fyne.NewMenu("File",
+		openItem,
+		ui.recentMenuItem(),
+		exportItem,
+		fyne.NewMenuItemSeparator(),
+		fyne.NewMenuItem("Preferences…", ui.preferences),
+		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem("Quit", func() { fyne.Do(func() { quitApp(a, win) }) }),
 	)
 	viewMenu := fyne.NewMenu("View",
