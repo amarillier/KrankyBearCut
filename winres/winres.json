@@ -2,8 +2,8 @@
   "RT_GROUP_ICON": {
     "APP": {
       "0000": [
-        "../assets/images/KrankyBearBeret.png",
-        "../assets/images/KrankyBearBeret64.png"
+        "../assets/images/KrankyBearCut256.png",
+        "../assets/images/KrankyBearCut64.png"
       ]
     }
   },
