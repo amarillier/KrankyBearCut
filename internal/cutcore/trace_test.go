@@ -274,3 +274,34 @@ func TestBoxArea(t *testing.T) {
 		t.Errorf("empty mask box area = %d", got)
 	}
 }
+
+// Tracing the same mask must give exactly the same outlines every time, in the same
+// order: Edit Trace reproduces what was saved, and exports must not wobble run to run.
+func TestTraceIsDeterministic(t *testing.T) {
+	im := solid(120, 90, cWhite)
+	fillRect(im, image.Rect(10, 10, 100, 80), cBlack)
+	fillRect(im, image.Rect(30, 30, 50, 50), cWhite)  // a hole
+	fillRect(im, image.Rect(60, 30, 80, 50), cWhite)  // another hole
+	fillRect(im, image.Rect(105, 5, 115, 15), cBlack) // a separate piece
+	m := Pick(im, 12, 12, PickOptions{Tolerance: 40, Global: true})
+	first := Trace(m, TraceOptions{MMPerPx: 0.5})
+	if len(first) < 4 {
+		t.Fatalf("setup: %d outlines", len(first))
+	}
+	for run := 0; run < 40; run++ {
+		got := Trace(m, TraceOptions{MMPerPx: 0.5})
+		if len(got) != len(first) {
+			t.Fatalf("run %d: %d outlines, first run had %d", run, len(got), len(first))
+		}
+		for i := range got {
+			if len(got[i].Points) != len(first[i].Points) {
+				t.Fatalf("run %d outline %d: %d points vs %d", run, i, len(got[i].Points), len(first[i].Points))
+			}
+			for k := range got[i].Points {
+				if got[i].Points[k] != first[i].Points[k] {
+					t.Fatalf("run %d outline %d point %d differs: %v vs %v", run, i, k, got[i].Points[k], first[i].Points[k])
+				}
+			}
+		}
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"sort"
 )
 
 // Mask is a per-pixel yes/no over an image's bounds.
@@ -216,8 +217,22 @@ func Trace(m *Mask, opt TraceOptions) []Path {
 		}
 	}
 
-	var out []Path
-	for start, outs := range next {
+	// Map iteration order is random, and where a loop starts changes how it simplifies
+	// and smooths, so walk the start vertices in a fixed order and begin every loop at
+	// its top-left vertex: the same picture must always trace to the same outlines.
+	starts := make([]vert, 0, len(next))
+	for v := range next {
+		starts = append(starts, v)
+	}
+	sort.Slice(starts, func(i, j int) bool {
+		if starts[i].y != starts[j].y {
+			return starts[i].y < starts[j].y
+		}
+		return starts[i].x < starts[j].x
+	})
+	var rings [][]Point
+	for _, start := range starts {
+		outs := next[start]
 		for len(outs) > 0 {
 			// Walk one loop starting along the first unused edge from start.
 			loop := []vert{start}
@@ -251,20 +266,41 @@ func Trace(m *Mask, opt TraceOptions) []Path {
 			if math.Abs(area) < opt.MinArea || len(pts) < 4 || (opt.FillHoles && area < 0) {
 				continue // too small, or a hole we were asked to fill
 			}
-			pts = simplifyClosed(pts, opt.Simplify)
-			for i := 0; i < opt.Smooth; i++ {
-				pts = chaikinClosed(pts)
-			}
-			if len(pts) < 3 {
-				continue
-			}
-			for i := range pts {
-				pts[i] = Point{opt.Origin.X + pts[i].X*opt.MMPerPx, opt.Origin.Y + pts[i].Y*opt.MMPerPx}
-			}
-			out = append(out, Path{Points: pts, Closed: true})
+			rings = append(rings, rotateToTopLeft(pts))
 		}
 	}
+	sort.SliceStable(rings, func(i, j int) bool {
+		if rings[i][0].Y != rings[j][0].Y {
+			return rings[i][0].Y < rings[j][0].Y
+		}
+		return rings[i][0].X < rings[j][0].X
+	})
+	var out []Path
+	for _, pts := range rings {
+		pts = simplifyClosed(pts, opt.Simplify)
+		for i := 0; i < opt.Smooth; i++ {
+			pts = chaikinClosed(pts)
+		}
+		if len(pts) < 3 {
+			continue
+		}
+		for i := range pts {
+			pts[i] = Point{opt.Origin.X + pts[i].X*opt.MMPerPx, opt.Origin.Y + pts[i].Y*opt.MMPerPx}
+		}
+		out = append(out, Path{Points: pts, Closed: true})
+	}
 	return out
+}
+
+// rotateToTopLeft starts a closed ring at its topmost, then leftmost, vertex.
+func rotateToTopLeft(pts []Point) []Point {
+	best := 0
+	for i, p := range pts {
+		if p.Y < pts[best].Y || (p.Y == pts[best].Y && p.X < pts[best].X) {
+			best = i
+		}
+	}
+	return append(append([]Point(nil), pts[best:]...), pts[:best]...)
 }
 
 // turnChoice picks which outgoing edge to follow at a vertex where two

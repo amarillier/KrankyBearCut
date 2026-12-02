@@ -16,6 +16,9 @@
   you left it, adjust it and create the design again. If the picture has moved the app asks you
   to find it. Creating over the same file clears the old material assignments, which belonged
   to the old outlines.
+- Fixed: tracing the same picture twice could give slightly different outlines (the order the
+  edges were walked was random), so Edit Trace did not reproduce exactly what was saved. Tracing
+  is now deterministic.
 - Overlap: an optional Trace Picture setting (off by default) that grows every layer except the
   base by a fraction of a millimeter, for pieces that sit side by side (Fill holes off).
 - Units: File > Preferences > Units for lengths switches between inches and millimeters. The
