@@ -185,7 +185,7 @@ func TestTraceAutoDetectSnapshot(t *testing.T) {
 			p.Material = r.Name
 			d.Paths = append(d.Paths, p)
 		}
-		t.Logf("%-22s %7d px %s", r.Name, r.Mask.Count(), r.size)
+		t.Logf("%-22s %7d px %s", r.Name, r.Mask.Count(), tw.sizeOf(r))
 	}
 	d.Analyze()
 	v := fitView(d, 800, 800, 10)

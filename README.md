@@ -53,11 +53,16 @@ File > Trace Picture (or drop a `.png` or `.jpg` on the window):
    so the passes are ready to export. The list shows how many separate pieces each shape
    is cut as, and totals them per cardstock like the cut list does.
 
+**Come back to it later:** Create design also saves the trace beside the design. Open the
+design and choose **File > Edit Trace of This Design** to get the window back exactly as you
+left it. An optional **Overlap** slider grows each layer slightly (the base layer excepted),
+for pieces that sit side by side.
+
 ### Try it on the sample
 
 A sample picture (the KrankyBear mascot) is installed in a `samples` folder beside the app
 (in a checkout it is `assets/images/KrankyBear.png`). **File > Open Sample Picture**, keep
-the width at 150 mm, press **Auto-detect shapes** and you get about 6 layers and 30
+the suggested width (6 in or 150 mm), press **Auto-detect shapes** and you get about 6 layers and 30
 pieces. Then change one setting at a time and watch what happens:
 
 | Change | Layers / pieces |
@@ -66,7 +71,7 @@ pieces. Then change one setting at a time and watch what happens:
 | Colors 4 (simplest) | 3 / 22 |
 | Colors 12 / 16 (more shades) | 8 / 33 and 10 / 36 |
 | Blur 0 / Blur 5 | 28 and 22 pieces |
-| Ignore specks 1 / 10 / 20 | 66, 24 and 18 pieces |
+| Ignore specks 1 / 10 / 20 | 66, 24 and about 18 pieces |
 | Easiest to cut: Colors 4, Blur 3, Specks 10 | 3 / 19 |
 | Most detail: Colors 12, Blur 0, Specks 1 | 10 / 47 |
 
@@ -88,7 +93,8 @@ File > Export Passes writes one file per pass:
 ### Everyday comfort
 
 Open Recent (last 10), reopen the last design at startup, drag and drop, light/dark/system
-theme, remembered window sizes (main and trace), a system tray menu, and a once-a-day
+theme, inches or millimeters (File > Preferences; inches by default on a US system), remembered window sizes (main and trace), Hide All / Show All Windows (View menu and
+system tray) to tidy away or find open windows, a system tray menu, and a once-a-day
 quiet check for updates.
 
 ## Shortcuts
@@ -111,8 +117,7 @@ Mouse wheel zooms the canvas, drag pans, Fit view resets. Help > Help has the fu
 
 Early. SVG import and picture tracing work; DXF import is planned, as is possibly cutting
 directly over USB. The exported files still need checking across Silhouette Studio
-editions. Traced outlines are smoothed polygons rather than true curves, and trace click
-selections are not saved (the saved SVG is). See `ReleaseNotes.md`.
+editions. Traced outlines are smoothed polygons rather than true curves. See `ReleaseNotes.md`.
 
 ## Build
 

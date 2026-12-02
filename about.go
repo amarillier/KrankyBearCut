@@ -25,7 +25,7 @@ var aboutWindow fyne.Window
 //   - GitHub and License URLs
 func showAbout(a fyne.App) {
 	if aboutWindow != nil && aboutWindow.Content().Visible() {
-		aboutWindow.Show()
+		windowShow(aboutWindow)
 		aboutWindow.RequestFocus()
 		return
 	}
@@ -102,10 +102,10 @@ func showAbout(a fyne.App) {
 	aboutWindow.Resize(fyne.NewSize(480, 620))
 
 	aboutWindow.SetCloseIntercept(func() {
-		aboutWindow.Hide()
+		windowHide(aboutWindow)
 	})
 
-	aboutWindow.Show()
+	windowShow(aboutWindow)
 }
 
 // "Now this is not the end. It is not even the beginning of the end. But it is, perhaps, the end of the beginning." Winston Churchill, November 10, 1942

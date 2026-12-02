@@ -28,7 +28,7 @@ func helpDocument() string { return i18n.HelpBody(appName) }
 // (a test fails when the two differ).
 func showHelp(a fyne.App) {
 	if helpWindow != nil && helpWindow.Content().Visible() {
-		helpWindow.Show()
+		windowShow(helpWindow)
 		helpWindow.RequestFocus()
 		return
 	}
@@ -74,10 +74,10 @@ func showHelp(a fyne.App) {
 	helpWindow.Resize(fyne.NewSize(940, 720))
 
 	helpWindow.SetCloseIntercept(func() {
-		helpWindow.Hide()
+		windowHide(helpWindow)
 	})
 
-	helpWindow.Show()
+	windowShow(helpWindow)
 }
 
 // "Now this is not the end. It is not even the beginning of the end. But it is, perhaps, the end of the beginning." Winston Churchill, November 10, 1942

@@ -63,7 +63,7 @@ var releaseNotesSearchDirs = []string{"", "assets"}
 // one grows large.
 func showReleaseNotes(a fyne.App) {
 	if releaseNotesWindow != nil && releaseNotesWindow.Content().Visible() {
-		releaseNotesWindow.Show()
+		windowShow(releaseNotesWindow)
 		releaseNotesWindow.RequestFocus()
 		return
 	}
@@ -87,8 +87,8 @@ func showReleaseNotes(a fyne.App) {
 
 	releaseNotesWindow.SetContent(container.NewPadded(container.NewBorder(header, nil, nil, nil, scroll)))
 	releaseNotesWindow.Resize(fyne.NewSize(760, 620))
-	releaseNotesWindow.SetCloseIntercept(func() { releaseNotesWindow.Hide() })
-	releaseNotesWindow.Show()
+	releaseNotesWindow.SetCloseIntercept(func() { windowHide(releaseNotesWindow) })
+	windowShow(releaseNotesWindow)
 
 	go func() {
 		body := releaseNotesBody()

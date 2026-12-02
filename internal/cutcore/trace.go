@@ -486,3 +486,62 @@ func (m *Mask) CleanSpecks(minPx int) {
 		}
 	}
 }
+
+// Dilate returns a copy of the mask grown outward by about radius pixels in every
+// direction (alternating 4- and 8-neighbour steps, which approximates a circle).
+// A radius of 0 returns an identical copy. Holes smaller than twice the radius
+// close up and pieces closer than that merge: that is what an overlap does.
+func (m *Mask) Dilate(radius int) *Mask {
+	out := &Mask{Rect: m.Rect, Bits: append([]bool(nil), m.Bits...)}
+	w, h := m.Rect.Dx(), m.Rect.Dy()
+	for step := 0; step < radius; step++ {
+		src := out.Bits
+		next := append([]bool(nil), src...)
+		diagonal := step%2 == 1
+		for y := 0; y < h; y++ {
+			for x := 0; x < w; x++ {
+				if src[y*w+x] {
+					continue
+				}
+				on := (x > 0 && src[y*w+x-1]) || (x < w-1 && src[y*w+x+1]) ||
+					(y > 0 && src[(y-1)*w+x]) || (y < h-1 && src[(y+1)*w+x])
+				if !on && diagonal {
+					on = (x > 0 && y > 0 && src[(y-1)*w+x-1]) || (x < w-1 && y > 0 && src[(y-1)*w+x+1]) ||
+						(x > 0 && y < h-1 && src[(y+1)*w+x-1]) || (x < w-1 && y < h-1 && src[(y+1)*w+x+1])
+				}
+				next[y*w+x] = on
+			}
+		}
+		out.Bits = next
+	}
+	return out
+}
+
+// BoxArea is the area in pixels of the mask's bounding box (0 for an empty mask),
+// a cheap measure of how big a shape is.
+func (m *Mask) BoxArea() int {
+	w := m.Rect.Dx()
+	minX, minY, maxX, maxY := w, m.Rect.Dy(), -1, -1
+	for i, on := range m.Bits {
+		if !on {
+			continue
+		}
+		x, y := i%w, i/w
+		if x < minX {
+			minX = x
+		}
+		if x > maxX {
+			maxX = x
+		}
+		if y < minY {
+			minY = y
+		}
+		if y > maxY {
+			maxY = y
+		}
+	}
+	if maxX < 0 {
+		return 0
+	}
+	return (maxX - minX + 1) * (maxY - minY + 1)
+}

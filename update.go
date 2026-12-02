@@ -66,7 +66,7 @@ func checkForUpdatesManual(a fyne.App) {
 // not a different app.
 func showUpdateDialog(a fyne.App, message string, updateAvailable bool, ahead bool) {
 	if updateWindow != nil && updateWindow.Content().Visible() {
-		updateWindow.Show()
+		windowShow(updateWindow)
 		updateWindow.RequestFocus()
 		return
 	}
@@ -120,10 +120,10 @@ func showUpdateDialog(a fyne.App, message string, updateAvailable bool, ahead bo
 	updateWindow.Resize(fyne.NewSize(480, 420))
 
 	updateWindow.SetCloseIntercept(func() {
-		updateWindow.Hide()
+		windowHide(updateWindow)
 	})
 
-	updateWindow.Show()
+	windowShow(updateWindow)
 }
 
 // "Now this is not the end. It is not even the beginning of the end. But it is, perhaps, the end of the beginning." Winston Churchill, November 10, 1942

@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -36,8 +35,6 @@ const (
 	minTraceWinH     = 500
 	maxTraceWinDim   = 8000
 	prefTraceWidthMM = "traceWidthMM"
-	defaultTraceMM   = 150.0
-	mmPerInch        = 25.4
 )
 
 // pickSpec is one click: where, how tolerant, touching-only or everywhere.
@@ -56,10 +53,11 @@ type traceRegion struct {
 	FillHoles bool
 	Mask      *cutcore.Mask
 	Color     cutcore.Color
-	size      string         // "W × H mm", computed once per change (tracing is not free)
+	w, h      float64        // size in mm, computed once per change (tracing is not free)
 	Pal       *cutcore.Color // set for auto-detected layers: the palette color this layer follows
 	pieces    int            // separate pieces this shape is cut as
 	holes     int            // cut-outs inside those pieces (only when Fill holes is off)
+	boxArea   int            // bounding-box area in pixels: the biggest shape is the base layer
 }
 
 // traceUI is the Trace Picture window. Workflow: click a color to make a
@@ -77,24 +75,27 @@ type traceUI struct {
 	regions []*traceRegion
 	sel     int // selected region, or -1
 
-	view      *picView
-	list      *widget.List
-	status    *widget.Label
-	mode      *widget.RadioGroup
-	tol       *widget.Slider
-	tolVal    *widget.Label
-	blur      *widget.Slider
-	blurVal   *widget.Label
-	global    *widget.Check
-	holes     *widget.Check
-	autoMat   *widget.Check // name and assign cardstock colors when the design is created
-	colors    *widget.Slider
-	colorsVal *widget.Label
-	specks    *widget.Slider
-	specksVal *widget.Label
-	palette   []cutcore.Color // non-nil while colors are reduced
-	force     bool            // closing on purpose (design created, or window replaced): no prompt
-	loading   bool            // true while code sets the controls, so OnChanged ignores it
+	view       *picView
+	list       *widget.List
+	status     *widget.Label
+	mode       *widget.RadioGroup
+	tol        *widget.Slider
+	tolVal     *widget.Label
+	blur       *widget.Slider
+	blurVal    *widget.Label
+	global     *widget.Check
+	holes      *widget.Check
+	autoMat    *widget.Check // name and assign cardstock colors when the design is created
+	colors     *widget.Slider
+	colorsVal  *widget.Label
+	specks     *widget.Slider
+	specksVal  *widget.Label
+	overlap    *widget.Slider
+	overlapVal *widget.Label
+	designPath string          // set when editing an existing trace: Create design offers to overwrite it
+	palette    []cutcore.Color // non-nil while colors are reduced
+	force      bool            // closing on purpose (design created, or window replaced): no prompt
+	loading    bool            // true while code sets the controls, so OnChanged ignores it
 }
 
 // openPicture asks for the finished width, then opens the trace window.
@@ -155,10 +156,25 @@ func (u *cutUI) loadPicture(path string) {
 	}
 	src := cutcore.ToNRGBA(img)
 
+	us := u.units()
+	savedMM := u.app.Preferences().FloatWithFallback(prefTraceWidthMM, defaultTraceWidthMM(us))
 	width := widget.NewEntry()
-	width.SetText(strconv.FormatFloat(u.app.Preferences().FloatWithFallback(prefTraceWidthMM, defaultTraceMM), 'f', 0, 64))
-	unit := widget.NewSelect([]string{"mm", "inches"}, nil)
-	unit.SetSelected("mm")
+	width.SetText(us.num(savedMM))
+	unit := widget.NewSelect([]string{unitLabelI, unitLabelM}, nil)
+	unit.SetSelected(us.label())
+	unit.OnChanged = func(sel string) { // convert what is typed, so 6 in becomes 152.4 mm, not 6 mm
+		next := unitMM
+		if sel == unitLabelI {
+			next = unitInch
+		}
+		if next == us {
+			return
+		}
+		if mm, err := us.parse(width.Text); err == nil && mm > 0 {
+			width.SetText(next.num(mm))
+		}
+		us = next
+	}
 	form := dialog.NewForm("Finished width", "Continue", "Cancel", []*widget.FormItem{
 		widget.NewFormItem("Picture", widget.NewLabel(filepath.Base(path))),
 		widget.NewFormItem("Width", container.NewBorder(nil, nil, nil, unit, width)),
@@ -167,14 +183,12 @@ func (u *cutUI) loadPicture(path string) {
 		if !ok {
 			return
 		}
-		w, err := strconv.ParseFloat(strings.TrimSpace(width.Text), 64)
+		w, err := us.parse(width.Text)
 		if err != nil || w <= 0 {
 			u.showError("Width", fmt.Errorf("enter a width greater than zero"))
 			return
 		}
-		if unit.Selected == "inches" {
-			w *= mmPerInch
-		}
+		u.setUnits(us) // remember the units she last used here
 		u.app.Preferences().SetFloat(prefTraceWidthMM, w)
 		u.showTraceWindow(path, src, w/float64(src.Bounds().Dx()))
 	}, u.win)
@@ -182,6 +196,12 @@ func (u *cutUI) loadPicture(path string) {
 }
 
 func (u *cutUI) showTraceWindow(path string, src *image.NRGBA, mmPerPx float64) {
+	u.showTraceWindowWith(path, src, mmPerPx, nil, "")
+}
+
+// showTraceWindowWith opens the window, optionally restoring a saved session for the
+// design at designPath (File > Edit Trace of This Design).
+func (u *cutUI) showTraceWindowWith(path string, src *image.NRGBA, mmPerPx float64, sess *traceSession, designPath string) {
 	if u.traceWin != nil {
 		u.traceWin.force = true // replacing it: do not ask about its shapes
 		u.traceWin.win.Close()
@@ -198,15 +218,20 @@ func (u *cutUI) showTraceWindow(path string, src *image.NRGBA, mmPerPx float64) 
 	t.win.SetCloseIntercept(t.requestClose)
 	t.win.Resize(traceWindowSize(u.app)) // the size it had when last closed
 	t.win.SetOnClosed(func() {
+		windowForget(t.win)
 		t.saveGeometry()
 		if u.traceWin == t {
 			u.traceWin = nil
 		}
 	})
 	u.traceWin = t
+	t.designPath = designPath
 	t.view.SetImage(src)
+	if sess != nil {
+		t.applySession(*sess)
+	}
 	t.refreshAll()
-	t.win.Show()
+	windowShow(t.win)
 }
 
 func (t *traceUI) content() fyne.CanvasObject {
@@ -255,11 +280,22 @@ func (t *traceUI) content() fyne.CanvasObject {
 	t.specks = widget.NewSlider(0, 20)
 	t.specks.Step = 0.5
 	t.specks.Value = 4 // ~2 x 2 mm: smaller than anyone can cut out of cardstock
-	t.specksVal.SetText("4.0 mm²")
-	t.specks.OnChanged = func(float64) { t.specksVal.SetText(fmt.Sprintf("%.1f mm²", t.specks.Value)) }
+	t.specksVal.SetText(t.ui.units().speckLabel(t.specks.Value))
+	t.specks.OnChanged = func(float64) { t.specksVal.SetText(t.ui.units().speckLabel(t.specks.Value)) }
 	t.specks.OnChangeEnded = func(float64) {
 		if !t.loading {
 			t.settingsChanged(true)
+		}
+	}
+	t.overlapVal = widget.NewLabel("")
+	t.overlap = widget.NewSlider(0, 1.5)
+	t.overlap.Step = 0.1
+	t.overlapVal.SetText(t.ui.units().lengthLabel(0))
+	t.overlap.OnChanged = func(float64) { t.overlapVal.SetText(t.ui.units().lengthLabel(t.overlap.Value)) }
+	t.overlap.OnChangeEnded = func(float64) {
+		if !t.loading {
+			t.remeasureAll()
+			t.refreshAll()
 		}
 	}
 	t.global = widget.NewCheck("Select every match, not just the touching area", func(bool) {
@@ -319,6 +355,7 @@ func (t *traceUI) content() fyne.CanvasObject {
 		container.NewBorder(nil, nil, widget.NewLabel("Blur"), t.blurVal, t.blur),
 		container.NewBorder(nil, nil, widget.NewLabel("Colors"), t.colorsVal, t.colors),
 		container.NewBorder(nil, nil, widget.NewLabel("Ignore specks"), t.specksVal, t.specks),
+		container.NewBorder(nil, nil, widget.NewLabel("Overlap"), t.overlapVal, t.overlap),
 		t.global,
 		t.holes,
 		t.autoMat,
@@ -357,7 +394,8 @@ func (t *traceUI) recompute(r *traceRegion) {
 	}
 	r.Mask.CleanSpecks(int(t.minAreaPx()))
 	r.Color = cutcore.MeanColor(t.src, r.Mask)
-	r.size = t.measure(r)
+	r.boxArea = r.Mask.BoxArea()
+	t.measure(r)
 }
 
 func (t *traceUI) tapped(x, y int) {
@@ -456,13 +494,18 @@ func (t *traceUI) rename() {
 	}, t.win).Show()
 }
 
-func (t *traceUI) sizeOf(r *traceRegion) string { return r.size }
-
-func (t *traceUI) measure(r *traceRegion) string {
-	paths := t.tracePaths(r)
-	r.pieces, r.holes = 0, 0
-	if len(paths) == 0 {
+func (t *traceUI) sizeOf(r *traceRegion) string {
+	if r.pieces == 0 {
 		return "empty"
+	}
+	return t.ui.units().size(r.w, r.h)
+}
+
+func (t *traceUI) measure(r *traceRegion) {
+	paths := t.tracePaths(r)
+	r.pieces, r.holes, r.w, r.h = 0, 0, 0, 0
+	if len(paths) == 0 {
+		return
 	}
 	d := &cutcore.Design{Paths: paths}
 	if r.FillHoles {
@@ -480,7 +523,7 @@ func (t *traceUI) measure(r *traceRegion) string {
 		}
 	}
 	lo, hi := d.Bounds()
-	return fmt.Sprintf("%.0f × %.0f mm", hi.X-lo.X, hi.Y-lo.Y)
+	r.w, r.h = hi.X-lo.X, hi.Y-lo.Y
 }
 
 // piecesText is "4 pieces", or "4 pieces, 2 holes" when holes are kept.
@@ -496,7 +539,11 @@ func (t *traceUI) tracePaths(r *traceRegion) []cutcore.Path {
 	if r.Mask == nil {
 		return nil
 	}
-	ps := cutcore.Trace(r.Mask, cutcore.TraceOptions{MMPerPx: t.mmPerPx, FillHoles: r.FillHoles, MinArea: t.minAreaPx()})
+	mask := r.Mask
+	if px := t.overlapPx(); px > 0 && r != t.baseRegion() {
+		mask = mask.Dilate(px) // grown a little so it overlaps what it sits against
+	}
+	ps := cutcore.Trace(mask, cutcore.TraceOptions{MMPerPx: t.mmPerPx, FillHoles: r.FillHoles, MinArea: t.minAreaPx()})
 	for i := range ps {
 		ps[i].Color = r.Color
 		ps[i].Layer = r.Name
@@ -505,6 +552,9 @@ func (t *traceUI) tracePaths(r *traceRegion) []cutcore.Path {
 }
 
 func (t *traceUI) refreshAll() {
+	if t.overlapMM() > 0 {
+		t.remeasureAll() // which shape is the base can change as shapes come and go
+	}
 	t.rebuildOverlay()
 	t.list.Refresh()
 	t.updateStatus()
@@ -512,7 +562,7 @@ func (t *traceUI) refreshAll() {
 
 func (t *traceUI) updateStatus() {
 	w, h := float64(t.src.Bounds().Dx())*t.mmPerPx, float64(t.src.Bounds().Dy())*t.mmPerPx
-	msg := fmt.Sprintf("%s · picture %.0f × %.0f mm\n", plural(len(t.regions), "shape", "shapes"), w, h)
+	msg := fmt.Sprintf("%s · picture %s\n", plural(len(t.regions), "shape", "shapes"), t.ui.units().size(w, h))
 	if t.sel >= 0 && t.sel < len(t.regions) {
 		r := t.regions[t.sel]
 		if r.pieces > 1 {
@@ -599,6 +649,10 @@ func (t *traceUI) createDesign() {
 		return
 	}
 	base := strings.TrimSuffix(filepath.Base(t.path), filepath.Ext(t.path)) + "_traced.svg"
+	saveDir := traceSaveDir(t.path)
+	if t.designPath != "" { // editing an existing trace: offer to replace that design
+		base, saveDir = filepath.Base(t.designPath), filepath.Dir(t.designPath)
+	}
 	dlg := dialog.NewFileSave(func(wc fyne.URIWriteCloser, err error) {
 		if err != nil {
 			t.ui.showError("Could not save", err)
@@ -614,9 +668,13 @@ func (t *traceUI) createDesign() {
 			t.ui.showError("Could not save", werr)
 			return
 		}
+		saveErr := t.finishDesignFiles(out)
 		if err := t.ui.openPath(out); err != nil {
 			t.ui.showError("Saved, but could not open", err)
 			return
+		}
+		if saveErr != nil {
+			t.ui.showError("Trace settings not saved", saveErr)
 		}
 		t.ui.inside.SetChecked(false) // layers overlap on purpose here: do not treat what lies inside a piece as its cut-outs
 		if t.autoMat.Checked {
@@ -630,7 +688,7 @@ func (t *traceUI) createDesign() {
 		t.win.Close()
 	}, t.win)
 	dlg.SetFileName(base)
-	if dir, err := storage.ListerForURI(storage.NewFileURI(traceSaveDir(t.path))); err == nil {
+	if dir, err := storage.ListerForURI(storage.NewFileURI(saveDir)); err == nil {
 		dlg.SetLocation(dir)
 	}
 	dlg.Show()
@@ -962,4 +1020,47 @@ func (t *traceUI) saveGeometry() {
 	p := t.ui.app.Preferences()
 	p.SetFloat(prefTraceWinW, float64(size.Width))
 	p.SetFloat(prefTraceWinH, float64(size.Height))
+}
+
+// unitsChanged refreshes everything the trace window shows in lengths after the
+// user switched units in Preferences.
+func (t *traceUI) unitsChanged() {
+	t.specksVal.SetText(t.ui.units().speckLabel(t.specks.Value))
+	t.list.Refresh()
+	t.updateStatus()
+}
+
+// overlapMM is the Overlap setting in millimeters.
+func (t *traceUI) overlapMM() float64 {
+	if t.overlap == nil {
+		return 0
+	}
+	return t.overlap.Value
+}
+
+// overlapPx is the overlap in picture pixels (at least 1 when overlap is on).
+func (t *traceUI) overlapPx() int {
+	mm := t.overlapMM()
+	if mm <= 0 {
+		return 0
+	}
+	return int(math.Max(1, math.Round(mm/t.mmPerPx)))
+}
+
+// baseRegion is the biggest shape: the bottom layer everything else sits on. It is
+// not grown by Overlap, so the finished piece keeps its true outer size.
+func (t *traceUI) baseRegion() *traceRegion {
+	var base *traceRegion
+	for _, r := range t.regions {
+		if r.Mask != nil && (base == nil || r.boxArea > base.boxArea) {
+			base = r
+		}
+	}
+	return base
+}
+
+func (t *traceUI) remeasureAll() {
+	for _, r := range t.regions {
+		t.measure(r)
+	}
 }

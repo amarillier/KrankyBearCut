@@ -196,6 +196,9 @@ func (u *cutUI) setDesign(d *cutcore.Design, path string) {
 	u.design, u.file = d, path
 	u.undo, u.redo = nil, nil
 	u.note = u.restoreAssignments()
+	if _, ok := loadTraceSession(path); ok {
+		u.note = strings.TrimSpace(u.note + " Made by Trace Picture: File > Edit Trace of This Design adjusts it.")
+	}
 	u.markSaved()
 	u.recordRecent(path)
 	u.view.SetDesign(d)
@@ -599,10 +602,17 @@ func (u *cutUI) exportOptions() {
 	mat := widget.NewSelect(labels, nil)
 	mat.SetSelectedIndex(saved.Mat)
 
+	us := u.units()
+	toText := func(mmText string) string { // the saved value is in millimeters
+		if mm, err := strconv.ParseFloat(strings.TrimSpace(mmText), 64); err == nil {
+			return us.num(mm)
+		}
+		return mmText
+	}
 	margin := widget.NewEntry()
-	margin.SetText(saved.Margin)
+	margin.SetText(toText(saved.Margin))
 	gap := widget.NewEntry()
-	gap.SetText(saved.Gap)
+	gap.SetText(toText(saved.Gap))
 
 	arrange := widget.NewCheck("Arrange each pass's pieces in a compact cluster", func(on bool) {
 		if on {
@@ -620,22 +630,22 @@ func (u *cutUI) exportOptions() {
 			widget.NewFormItem("Format", format),
 			widget.NewFormItem("Layout", arrange),
 			widget.NewFormItem("Mat size", mat),
-			widget.NewFormItem("Mat margin (mm)", margin),
-			widget.NewFormItem("Gap between pieces (mm)", gap),
+			widget.NewFormItem("Mat margin ("+us.short()+")", margin),
+			widget.NewFormItem("Gap between pieces ("+us.short()+")", gap),
 		},
 		func(ok bool) {
 			if !ok {
 				return
 			}
-			m, err1 := strconv.ParseFloat(strings.TrimSpace(margin.Text), 64)
-			g, err2 := strconv.ParseFloat(strings.TrimSpace(gap.Text), 64)
+			m, err1 := us.parse(margin.Text) // millimeters from here on
+			g, err2 := us.parse(gap.Text)
 			if err1 != nil || err2 != nil || m < 0 || g < 0 {
-				dialog.ShowInformation("Numbers needed", "Enter the margin and gap as a number of millimetres, 0 or more.", u.win)
+				dialog.ShowInformation("Numbers needed", "Enter the margin and gap as a number of "+strings.ToLower(us.label())+", 0 or more.", u.win)
 				return
 			}
 			u.saveExportPrefs(exportPrefs{
 				Format: format.SelectedIndex(), Arrange: arrange.Checked, Mat: mat.SelectedIndex(),
-				Margin: strings.TrimSpace(margin.Text), Gap: strings.TrimSpace(gap.Text),
+				Margin: strconv.FormatFloat(m, 'f', -1, 64), Gap: strconv.FormatFloat(g, 'f', -1, 64),
 			})
 
 			ext := "dxf"
@@ -713,9 +723,22 @@ func (u *cutUI) preferences() {
 		u.app.Preferences().SetBool(prefReopenLast, on)
 	})
 	reopen.SetChecked(u.app.Preferences().Bool(prefReopenLast))
+	unitsSel := widget.NewSelect([]string{unitLabelI, unitLabelM}, nil)
+	unitsSel.SetSelected(u.units().label())
+	unitsSel.OnChanged = func(sel string) {
+		us := unitMM
+		if sel == unitLabelI {
+			us = unitInch
+		}
+		u.setUnits(us)
+		if u.traceWin != nil {
+			u.traceWin.unitsChanged()
+		}
+	}
 	clear := widget.NewButton("Clear recent files", u.clearRecents)
 	dialog.NewCustom("Preferences", "Close", container.NewVBox(
 		reopen,
+		container.NewBorder(nil, nil, widget.NewLabel("Units for lengths"), nil, unitsSel),
 		widget.NewLabel(fmt.Sprintf("The last %d designs are listed under File ▸ Open Recent.", maxRecentFiles)),
 		clear,
 	), u.win).Show()

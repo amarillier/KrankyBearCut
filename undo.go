@@ -133,7 +133,7 @@ func (u *cutUI) confirmDiscard(next func()) {
 		next()
 		return
 	}
-	u.win.Show() // the tray's Quit can arrive while the window is hidden
+	windowShow(u.win) // the tray's Quit can arrive while the window is hidden
 	var d dialog.Dialog
 	finish := func(save bool) {
 		d.Hide()

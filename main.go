@@ -139,6 +139,7 @@ func buildMenu(a fyne.App, win fyne.Window, ui *cutUI) *fyne.MainMenu {
 	traceItem := fyne.NewMenuItem("Trace Picture…", ui.openPicture)
 	traceItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierShortcutDefault}
 	sampleItem := fyne.NewMenuItem("Open Sample Picture…", ui.openSample)
+	editTraceItem := fyne.NewMenuItem("Edit Trace of This Design…", ui.editTrace)
 	saveItem := fyne.NewMenuItem("Save", ui.saveNow)
 	saveItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyS, Modifier: fyne.KeyModifierShortcutDefault}
 	exportItem := fyne.NewMenuItem("Export Passes…", ui.exportPasses)
@@ -149,6 +150,7 @@ func buildMenu(a fyne.App, win fyne.Window, ui *cutUI) *fyne.MainMenu {
 		openItem,
 		traceItem,
 		sampleItem,
+		editTraceItem,
 		ui.recentMenuItem(),
 		saveItem,
 		exportItem,
@@ -163,6 +165,9 @@ func buildMenu(a fyne.App, win fyne.Window, ui *cutUI) *fyne.MainMenu {
 	redoItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyZ, Modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift}
 	editMenu := fyne.NewMenu("Edit", undoItem, redoItem)
 	viewMenu := fyne.NewMenu("View",
+		fyne.NewMenuItem("Hide All Windows", func() { hideAllAppWindows(a) }),
+		fyne.NewMenuItem("Show All Windows", func() { showAllAppWindows(a, win) }),
+		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem("Light Theme", func() { setLightTheme(a) }),
 		fyne.NewMenuItem("Dark Theme", func() { setDarkTheme(a) }),
 		fyne.NewMenuItem("System Theme", func() { setSystemTheme(a) }),
@@ -185,7 +190,8 @@ func setupSystemTray(a fyne.App, win fyne.Window, ui *cutUI) {
 		return // not a desktop driver
 	}
 	menu := fyne.NewMenu(appName,
-		fyne.NewMenuItem("Show", func() { fyne.Do(func() { win.Show(); win.RequestFocus() }) }),
+		fyne.NewMenuItem("Hide All Windows", func() { fyne.Do(func() { hideAllAppWindows(a) }) }),
+		fyne.NewMenuItem("Show All Windows", func() { fyne.Do(func() { showAllAppWindows(a, win) }) }),
 		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem("Light Theme", func() { fyne.Do(func() { setLightTheme(a) }) }),
 		fyne.NewMenuItem("Dark Theme", func() { fyne.Do(func() { setDarkTheme(a) }) }),

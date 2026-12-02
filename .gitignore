@@ -42,3 +42,4 @@ latestcheck*.json
 
 # Saved material assignments sit beside each design
 *.kbcut.json
+*.kbtrace.json

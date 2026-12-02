@@ -46,7 +46,8 @@ behaves before you use your own art. It is installed in the "samples" folder bes
 app. (In a source checkout it is assets/images/KrankyBear.png.)
 
 First run:
-  1. File > Open Sample Picture. Keep the width at 150 mm (about 6 in) and press Continue.
+  1. File > Open Sample Picture. Keep the width the app suggests (6 in, or 150 mm) and press
+     Continue.
   2. Press Auto-detect shapes. It turns Colors to 8 for you and makes about 6 layers
      and 30 pieces: a dark brown outline (cut whole, as the bear's silhouette), several
      browns on top of it, and the golden eyes. The status line totals the pieces per
@@ -59,7 +60,7 @@ First run:
 
 Now experiment. Close the trace window and open the sample again before each change so
 you always compare against the same starting point. These numbers are for the defaults
-(150 mm wide, Blur 1, Ignore specks 4) with only the named setting changed; yours may
+(6 in / 150 mm wide, Blur 1, Ignore specks 4) with only the named setting changed; yours may
 differ by a little.
 
   Change                        What you should see (layers / pieces)
@@ -67,14 +68,14 @@ differ by a little.
   Auto-detect as it comes       6 layers, about 31 pieces (the starting point)
   Colors 4                      3 layers, 22 pieces: the simplest. The eyes are no longer
                                 a color of their own.
-  Colors 6                      5 layers, 31 pieces
+  Colors 6                      5 layers, about 31 pieces
   Colors 12                     8 layers, 33 pieces: extra shades of brown
   Colors 16                     10 layers, 36 pieces: more shades, more cardstock to buy
   Blur 0                        28 pieces: edges a little rougher
   Blur 5                        22 pieces: the tips of the fur are smoothed away
   Ignore specks 1               66 pieces: a crowd of tiny slivers along every color edge
   Ignore specks 10              24 pieces
-  Ignore specks 20              18 pieces: tiny details start to disappear too
+  Ignore specks 20              about 18 pieces: tiny details start to disappear too
 
 Two recipes to try. After changing the sliders, press Auto-detect shapes again:
   Easiest to cut      Colors 4, Blur 3, Ignore specks 10  ->  3 layers, 19 pieces.
@@ -181,9 +182,16 @@ selected they set the values for your next click):
               match whole areas with no specks of a slightly different color. The
               picture shows the reduced colors, so you see what you will get.
   Ignore specks   Cleans the selection: loose bits and tiny holes smaller than this
-              (in mm squared) are removed, so the shaded area is what gets cut. The
+              (shown as a size, in mm squared or as the side of a small square in inches) are removed, so the shaded area is what gets cut. The
               default, 4, is about 2 x 2 mm: too small to cut out of cardstock anyway.
               Raise it for fewer, bigger pieces; lower it to keep fine detail.
+  Overlap     Grows every layer except the biggest one (the base) by this much, so a layer
+              overlaps the one beside it. It is 0 (off) by default and rarely needed with
+              whole layers, because each layer already sits on a bigger one beneath it. It
+              helps when you turn Fill holes off and pieces sit side by side: cut exactly
+              to size they can leave a hairline of the backing showing. About 0.3 to 0.5 mm
+              (0.01 to 0.02 in) is typical. Pieces closer together than twice the overlap
+              merge, so the piece count can drop a little.
   Select every match   Select every pixel of that color, not just the touching area.
               One click can pick all three red stars.
   Fill holes  On by default: each shape is cut whole, because the next color sits on top
@@ -214,6 +222,15 @@ The shapes list:
   cut on its own. Clicking a shaded area on the picture selects its shape.
   Rename, Delete and Deselect (or Esc) are under the list. Fit resets the zoom.
   Close asks before throwing away shapes you have not turned into a design.
+
+Coming back to a trace later:
+  Create design also saves the trace beside the design (<name>.svg.kbtrace.json): the
+  picture, every slider and every shape with the clicks that made it. Open the design and
+  choose File > Edit Trace of This Design. The window comes back exactly as you left it, so
+  you can adjust it and press Create design again. If the picture has moved, the app asks you
+  to find it. Creating over the same file replaces the design and clears its material
+  assignments, because they belonged to the old outlines; the cardstock names are assigned
+  again for you. A trace you closed without pressing Create design is not saved.
 
 The Trace Picture window opens at the size you last left it.
 
@@ -246,9 +263,13 @@ What is remembered:
   Export        format, layout, mat size, margin, gap and folder.
   Projects      a traced design is saved beside its picture, or in Documents/KrankyBear
                 Cut Projects when that folder is read-only (as the sample's is).
+  Trace         a traced design's trace is saved beside it as <name>.svg.kbtrace.json,
+                for File > Edit Trace of This Design.
   Windows       the main window and the Trace Picture window each reopen at the size
                 you last left them.
   Theme         View > Light, Dark or System Theme.
+  Units         File > Preferences > Units for lengths: Inches or Millimeters. The first
+                time, the app picks inches on a US system and millimeters elsewhere.
 
 EXPORT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -265,8 +286,8 @@ The number is the order of the pass. The app remembers your last choices.
             extra mats are written as _mat2, _mat3, and so on. A piece larger than the
             mat is placed as it is, with a warning.
   Mat size  Letter (8.5 x 11 in), 12 x 12 in, A4, or 12 x 24 in.
-  Margin    clear border on every side of the mat, in mm.
-  Gap       space between packed pieces, in mm.
+  Margin    clear border on every side of the mat.
+  Gap       space between packed pieces.
 
 Inside each pass the pieces are cut in a sensible order: inner pieces before the piece
 around them, then the shortest travel for the blade.
@@ -283,6 +304,7 @@ MENUS AND SHORTCUTS
   File    Open Design              Ctrl+O
           Trace Picture            Ctrl+T
           Open Sample Picture      the KrankyBear sample, to learn on
+          Edit Trace of This Design   reopen the trace that made it
           Open Recent              the last 10 designs
           Save                     Ctrl+S
           Export Passes            Ctrl+E
@@ -290,12 +312,20 @@ MENUS AND SHORTCUTS
           Quit
   Edit    Undo                     Ctrl+Z
           Redo                     Ctrl+Shift+Z (or Ctrl+Y)
-  View    Light, Dark and System theme
+  View    Hide All Windows, Show All Windows
+          Light, Dark and System theme
   Help    Help, Release Notes, Check for Updates, About
   Trace window   Esc deselects the selected shape.
 
-The system tray (notification area) menu mirrors Help and the themes and has Show and
-Quit. Quitting from it also asks about unsaved changes.
+Windows: View > Hide All Windows hides the main window and every window left open (Trace
+Picture, Help, About, Release Notes). View > Show All Windows brings back exactly those
+windows. If nothing was hidden, it raises every open window to the front, which is how you
+find a Help or About window that is hiding behind the main window. A window you had closed
+stays closed. Both are also in the system tray (notification area) menu, so you can hide
+everything and bring it back from the tray.
+
+The system tray menu mirrors Help and the themes and has Hide All Windows, Show All Windows
+and Quit. Quitting from it also asks about unsaved changes.
 
 Check for Updates looks for a newer release once a day on its own (it only speaks up if
 there is one) and any time you choose it from the Help menu.
@@ -305,8 +335,8 @@ LIMITS
 - Designs open from SVG (and traced pictures). DXF import is planned.
 - Tracing follows color, not meaning: neighboring areas of nearly the same color can
   merge, and shading inside a shape can split it. Adjust Tolerance, Blur and Colors.
-- Traced outlines are smoothed polygons, not true curves, and your click selections are
-  not saved: reopening a picture starts the trace again (the saved SVG keeps working).
+- Traced outlines are smoothed polygons, not true curves. A trace you close without Create
+  design is not saved (once created, File > Edit Trace of This Design reopens it).
 - Very large pictures are not scaled down and may be slow.
 - Changes are written only when you Save. If the app crashes first, they are lost.
 - The app does not talk to the cutter. It writes files for Silhouette Studio.

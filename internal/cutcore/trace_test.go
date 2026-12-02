@@ -240,3 +240,37 @@ func TestColorName(t *testing.T) {
 		}
 	}
 }
+
+func TestDilateGrowsAMaskByAboutTheRadius(t *testing.T) {
+	im := solid(60, 60, cWhite)
+	fillRect(im, image.Rect(20, 20, 40, 40), cBlack)
+	m := Pick(im, 25, 25, PickOptions{Tolerance: 40})
+	if got := m.Dilate(0).Count(); got != m.Count() {
+		t.Errorf("radius 0 changed the mask: %d -> %d", m.Count(), got)
+	}
+	g := m.Dilate(3)
+	if !g.At(18, 30) || !g.At(41, 30) || !g.At(30, 18) || !g.At(30, 41) {
+		t.Error("the mask should grow 3 px in each direction")
+	}
+	if g.At(15, 30) || g.At(30, 44) {
+		t.Error("it must not grow much further than the radius")
+	}
+	if g.Count() <= m.Count() {
+		t.Error("dilated mask should be bigger")
+	}
+	if m.At(19, 30) {
+		t.Error("Dilate must not change the original mask")
+	}
+}
+
+func TestBoxArea(t *testing.T) {
+	im := solid(60, 60, cWhite)
+	fillRect(im, image.Rect(10, 10, 30, 20), cBlack)
+	m := Pick(im, 12, 12, PickOptions{Tolerance: 40})
+	if got := m.BoxArea(); got != 200 {
+		t.Errorf("box area = %d, want 200", got)
+	}
+	if got := newMask(image.Rect(0, 0, 5, 5)).BoxArea(); got != 0 {
+		t.Errorf("empty mask box area = %d", got)
+	}
+}
