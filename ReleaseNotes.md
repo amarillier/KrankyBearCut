@@ -2,8 +2,19 @@
 
 ## Future ideas
 
+In rough order:
+
 - Check the exported DXF and SVG files in every Silhouette Studio edition (Basic, Designer,
-  Business) and note any differences here.
+  Business) and note any differences here. (Being tested now.)
+- Warnings for fragile pieces: flag pieces that are too thin or too small to cut cleanly.
+- A paper estimate per cardstock ("Dark brown: about half a sheet").
+- Undo and redo inside the Trace Picture window.
+- Keep a draft of an unfinished trace (today a trace closed without Create design is lost).
+- Smaller ideas: mirror for iron-on vinyl; true curve fitting (fewer points, smoother cuts);
+  blade and force notes per material; an on-screen assembly view next to the original picture;
+  a stepped inset for concentric designs (each layer smaller than the one below); remember the
+  Materials / Cutting passes divider position; a modifier key for trackpad zoom; scale down very
+  large pictures.
 - DXF import. Designs open from SVG and traced pictures today, which covers most designs, so
   this is lower priority.
 - Direct cutter (USB) control. A niche feature: worth it only if it proves useful.

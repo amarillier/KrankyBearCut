@@ -88,3 +88,47 @@ func TestLinksPointAtTheDefaultBranchNotMain(t *testing.T) {
 		t.Errorf("license link = %s", licenseURLString)
 	}
 }
+
+// Every section of the help appears exactly once. (A bad text edit once repeated a
+// hundred lines, including whole sections, and nothing noticed.)
+func TestHelpSectionsAppearOnce(t *testing.T) {
+	lines := strings.Split(i18nHelpForTest(t), "\n")
+	seen := map[string]int{}
+	for i := 1; i < len(lines); i++ {
+		if strings.HasPrefix(lines[i], "━━━") && strings.TrimSpace(lines[i-1]) != "" {
+			seen[strings.TrimSpace(lines[i-1])]++
+		}
+	}
+	if len(seen) < 10 {
+		t.Fatalf("expected at least 10 sections, found %d: %v", len(seen), seen)
+	}
+	for name, n := range seen {
+		if n != 1 {
+			t.Errorf("help section %q appears %d times", name, n)
+		}
+	}
+	// And no two non-blank lines of any length are repeated back to back in bulk.
+	long := map[string]int{}
+	for _, l := range lines {
+		if len(strings.TrimSpace(l)) > 60 {
+			long[l]++
+		}
+	}
+	dups := 0
+	for _, n := range long {
+		if n > 1 {
+			dups++
+		}
+	}
+	if dups > 3 {
+		t.Errorf("%d long help lines are repeated: part of the help is probably duplicated", dups)
+	}
+}
+
+func i18nHelpForTest(t *testing.T) string {
+	t.Helper()
+	if err := i18n.Init(); err != nil {
+		t.Fatal(err)
+	}
+	return i18n.HelpBody("KrankyBear Cut")
+}

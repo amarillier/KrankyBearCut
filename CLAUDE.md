@@ -7,6 +7,72 @@ Cross-platform Fyne app, created from the KrankyBear template.
 - Windows software-OpenGL fallback: internal/startup/mesa_fallback*.go, assets/mesa-win.
 - Keep go 1.27.x / Fyne 2.8.x; run build/tools/dep-scan.sh before releases.
 
+## What this app is (KrankyBear Cut)
+
+Plans multi-material paper-cutting jobs for Silhouette cutters. A design (SVG, or a PNG/JPG
+traced by clicking colors) is split by material into one DXF/SVG file per cardstock; each
+file is one pass in Silhouette Studio. The user is a US developer; the main end user (his
+wife) cuts layered cardstock pictures, looks at the original image on screen (no printing),
+and works in inches. US English spelling everywhere ("color", never "colour").
+
+## Where things live
+
+- `internal/cutcore/` - GUI-free core: model, SVG import, dash stitching, sequencing,
+  materials, mat layout, DXF/SVG export. Picture tracing: `trace.go` (Pick, Trace, Mask:
+  CleanSpecks/Dilate/Erode), `quantize.go` (k-means color reduction), `colorname.go`.
+- Main window: `cutui.go`, `undo.go` (undo, dirty flag, Save prompts), `recent.go`.
+- Canvas: `designview.go`, `designrender.go`. Trace window: `tracewin.go`, `picview.go`,
+  `tracesession.go` (`.kbtrace.json`, Edit Trace). `units.go` (inches/mm), `samples.go`,
+  `windows.go` (Hide All / Show All tracker).
+- User text: `assets/i18n/help_en.txt`, `about_en.txt`, `license_en.txt`, `updates_en.txt`,
+  and `ReleaseNotes.md`. Each is **duplicated** (`internal/i18n/embedded_defaults/`,
+  `assets/ReleaseNotes.md`): edit one, copy to the other. Tests fail if they differ.
+- Help and About are read through `internal/i18n` (`help.go` calls `helpDocument()`); never
+  hard-code their text in Go.
+
+## Rules learned the hard way (all have tests)
+
+- Lengths are stored and written in **millimeters**; `units.go` only changes display/typing.
+- Every show/hide of an app window goes through `windowShow`/`windowHide` (`windows.go`).
+- Tracing must be deterministic (no map-order dependence); `TestTraceIsDeterministic`.
+- GitHub links use `/blob/HEAD/` (the repo may have no `main` branch).
+- Cache anything that asks the OS for the locale (`lang.SystemLocale` spawns a process).
+- Code that edits text with `index()` must search from the right offset, then check the diff
+  (a bad edit once duplicated 100 lines of help and deleted two release-note bullets).
+- After changing docs/UI text, look at the real window (a headless render is fine).
+- The sample-guide numbers in Help/README (e.g. 6 layers / ~31 pieces) were measured on
+  `assets/images/KrankyBear.png`; re-measure if tracing or auto-detect changes.
+
+## Status (version 0.2.0 in progress; 0.1.0 released)
+
+Done: SVG import, materials, passes, per-material DXF/SVG export with mat layout, undo/save
+prompts, Trace Picture (click or Auto-detect layers, color reduction, cardstock naming),
+Edit Trace, Overlap/inset, units, sample picture, Hide All/Show All, real Help/About.
+Next: the user's wife tests the full chain on Windows (trace -> save -> open in Silhouette
+Studio -> cut -> assemble). Fix what she finds before adding features.
+
+## Roadmap (agreed order; keep this list current)
+
+1. Verify exports in real Silhouette Studio editions (Basic/Designer/Business): size, units
+   (DXF is mm), orientation, dashed fold lines. [being tested by the user and his wife]
+2. Fragile/tiny piece warnings (flag pieces thinner or smaller than a cuttable size).
+3. Paper estimate per cardstock ("Dark brown: about half a sheet").
+4. Undo/redo inside the Trace window.
+5. Autosave a draft of an unfinished trace (today a trace closed without Create design is lost).
+6. Smaller ideas: mirror for iron-on vinyl; true curve fitting (fewer points, smoother cuts);
+   blade/force notes per material; on-screen assembly view next to the original picture
+   (printing is NOT needed); a stepped (cumulative) inset for concentric designs; remember the
+   Materials/Passes divider position; modifier key to zoom on trackpads; scale down huge
+   pictures; convert remaining British spellings in old code comments.
+7. Low priority: DXF import (SVG + picture tracing cover most designs); direct USB cutter
+   control (niche).
+
+## Releasing
+
+`build/version.sh X.Y.Z`, write `## Version X.Y.Z` notes (newest first; "Future ideas" stays
+at the top), `build/compile-all.sh`, commit, tag/release. The user pushes (`git push allanm`)
+and releases; do not push.
+
 ---
 
 # KrankyBear Fyne app — conventions & hard-won lessons
