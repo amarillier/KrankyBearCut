@@ -113,7 +113,9 @@ func (u *cutUI) recentMenuItem() *fyne.MenuItem {
 
 // openRecent opens a file from the recent list; one that has gone missing is
 // dropped from the list so it stops cluttering the menu.
-func (u *cutUI) openRecent(path string) {
+func (u *cutUI) openRecent(path string) { u.confirmDiscard(func() { u.openRecentNow(path) }) }
+
+func (u *cutUI) openRecentNow(path string) {
 	if err := u.openPath(path); err != nil {
 		u.recents = removeRecent(u.recents, path)
 		u.saveRecents()
@@ -135,19 +137,26 @@ func (u *cutUI) reopenLastDesign() {
 	}
 }
 
-// handleDrop opens the first dropped file; only SVG is supported so far.
+// handleDrop opens the first dropped file: an SVG design, or a PNG/JPEG to trace.
 func (u *cutUI) handleDrop(_ fyne.Position, uris []fyne.URI) {
 	for _, uri := range uris {
 		if uri.Scheme() != "file" {
 			continue
 		}
+		if isPictureExt(uri.Path()) {
+			u.tracePicture(uri.Path())
+			return
+		}
 		if !strings.EqualFold(filepath.Ext(uri.Path()), ".svg") {
 			u.showError("Cannot open "+uri.Name(), errUnsupported)
 			return
 		}
-		if err := u.openPath(uri.Path()); err != nil {
-			u.showError("Could not open "+uri.Name(), err)
-		}
+		path, name := uri.Path(), uri.Name()
+		u.confirmDiscard(func() {
+			if err := u.openPath(path); err != nil {
+				u.showError("Could not open "+name, err)
+			}
+		})
 		return
 	}
 }

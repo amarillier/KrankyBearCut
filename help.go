@@ -6,23 +6,26 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
+
+	"cut/internal/i18n"
 )
 
 var helpWindow fyne.Window
 
-// showHelp displays comprehensive help documentation
-// Reusable pattern from KrankyBearClock - customize these for your app:
-//   - appName: Your application name
-//   - resourceKrankyBearCutPng: Your embedded icon resource
-//   - helpText: Your application's help content (see below for structure)
-//   - GitHub and License URLs
-//
-// Help text structure recommendation:
-//   - Use section headers with visual separators (━━━)
-//   - Group related features together
-//   - Include tips, tricks, and known limitations
-//   - Add keyboard shortcuts
-//   - Provide links to external resources
+const (
+	projectURL = "https://github.com/amarillier/KrankyBearCut"
+	// /blob/HEAD/ is the repository's default branch, whatever it is called: a
+	// hard-coded /blob/main/ link is a 404 until a branch named main exists.
+	licenseURLString = projectURL + "/blob/HEAD/LICENSE"
+)
+
+// helpDocument is the help text: assets/i18n/help_<lang>.txt beside the app if there
+// is one, otherwise the copy embedded in the binary (internal/i18n/embedded_defaults).
+func helpDocument() string { return i18n.HelpBody(appName) }
+
+// showHelp displays the help document (see helpDocument). Edit the help in
+// assets/i18n/help_en.txt, and copy it to internal/i18n/embedded_defaults/help_en.txt
+// (a test fails when the two differ).
 func showHelp(a fyne.App) {
 	if helpWindow != nil && helpWindow.Content().Visible() {
 		helpWindow.Show()
@@ -33,63 +36,26 @@ func showHelp(a fyne.App) {
 	helpWindow = a.NewWindow(appName + " - Help")
 	helpWindow.SetIcon(resourceKrankyBearCutPng)
 
-	// PLACEHOLDER HELP TEXT — customize for your application.
-	// rename-app.sh rewrites names/URLs but NOT this prose, so edit the sections
-	// below (and the header label) when you start a new project.
-	helpText := `` + appName + ` - Help
+	helpText := helpDocument()
 
-OVERVIEW:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-This is placeholder help text from the template. Replace it with help for your
-application by editing helpText in help.go.
-
-FEATURES:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• TODO: describe your application's main features here, grouped into sections.
-
-SMART FEATURES:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-✨ Theme Support: Light, Dark, or System theme (View menu) - matches your preference.
-✨ TODO: list any other convenience features.
-
-KEYBOARD SHORTCUTS:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Standard system shortcuts apply:
-• Cmd/Ctrl+Q - Quit
-• Cmd/Ctrl+W - Close window
-• Cmd/Ctrl+M - Minimize
-• TODO: add your app-specific shortcuts.
-
-KNOWN LIMITATIONS:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• TODO: note any current limitations.
-
-MORE INFORMATION:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-For documentation, bug reports, or feature requests:
-📦 GitHub: https://github.com/amarillier/KrankyBearCut
-📄 License: https://github.com/amarillier/KrankyBearCut/blob/main/LICENSE
-📝 Release Notes: Help → Release Notes
-
-FREE SOFTWARE - Use anywhere, anytime, any purpose!
-No registration, no tracking, no phone-home (except manual update checks).
-`
-
+	// Monospace and no wrapping: the help text lines up its columns and tables with
+	// spaces, and its lines are written to fit this window's width.
 	helpLabel := widget.NewLabel(helpText)
-	helpLabel.Wrapping = fyne.TextWrapWord
+	helpLabel.TextStyle = fyne.TextStyle{Monospace: true}
+	helpLabel.Wrapping = fyne.TextWrapOff
 
 	// Links - update URLs for your project
-	githubURL, _ := url.Parse("https://github.com/amarillier/KrankyBearCut")
+	githubURL, _ := url.Parse(projectURL)
 	githubLink := widget.NewHyperlink("Visit GitHub Repository", githubURL)
 	githubLink.Alignment = fyne.TextAlignCenter
 
-	licenseURL, _ := url.Parse("https://github.com/amarillier/KrankyBearCut/blob/main/LICENSE")
+	licenseURL, _ := url.Parse(licenseURLString)
 	licenseLink := widget.NewHyperlink("View License", licenseURL)
 	licenseLink.Alignment = fyne.TextAlignCenter
 
 	// Create scrollable area with minimum size for better readability
 	scrollContent := container.NewScroll(helpLabel)
-	scrollContent.SetMinSize(fyne.NewSize(750, 550))
+	scrollContent.SetMinSize(fyne.NewSize(860, 550))
 
 	// Layout with better proportions
 	header := container.NewVBox(
@@ -105,7 +71,7 @@ No registration, no tracking, no phone-home (except manual update checks).
 	content := container.NewBorder(header, footer, nil, nil, scrollContent)
 
 	helpWindow.SetContent(container.NewPadded(content))
-	helpWindow.Resize(fyne.NewSize(850, 700))
+	helpWindow.Resize(fyne.NewSize(940, 720))
 
 	helpWindow.SetCloseIntercept(func() {
 		helpWindow.Hide()

@@ -1,6 +1,10 @@
 package i18n
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestNormalizeLocale(t *testing.T) {
 	cases := map[string]string{
@@ -66,5 +70,24 @@ func TestMergeAndFallback(t *testing.T) {
 	}
 	if got := LocaleDisplayName("fr"); got != "Français" {
 		t.Errorf("LocaleDisplayName(fr) = %q", got)
+	}
+}
+
+// The text files exist twice: assets/i18n (shipped beside the app, editable) and
+// embedded_defaults (compiled in as the fallback). The in-app Help and About read
+// one or the other, so a copy that was only edited in one place shows stale text.
+func TestEmbeddedTextMatchesShippedAssets(t *testing.T) {
+	for _, name := range []string{"help_en.txt", "about_en.txt", "license_en.txt", "updates_en.txt"} {
+		shipped, err := os.ReadFile(filepath.Join("..", "..", "assets", "i18n", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		embedded, err := os.ReadFile(filepath.Join("embedded_defaults", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(shipped) != string(embedded) {
+			t.Errorf("%s differs between assets/i18n and internal/i18n/embedded_defaults: copy one over the other", name)
+		}
 	}
 }

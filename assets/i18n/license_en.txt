@@ -1,1 +1,5 @@
-Replace this file with your application's licence text or summary.
+KrankyBear Cut is free software, released under the GNU General Public License,
+version 3 (GPL v3). You may use, copy, modify and share it under the terms of that
+license. It comes with no warranty.
+
+The full license text is the LICENSE file that comes with the app and the repository.

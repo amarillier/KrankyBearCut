@@ -1,1 +1,1 @@
-Plan multi-material cutting jobs for Silhouette cutters: assign a material to each piece of a design and export one ready-to-cut file per material.
+Get multi-color paper-cutting jobs ready for Silhouette cutters: trace a picture or open a design, assign a material to each piece, and export one ready-to-cut file per material.

@@ -44,7 +44,11 @@ type cutUI struct {
 	passRows []passRow
 	inside   *widget.Check
 
-	note         string // extra status text, e.g. how many assignments were restored
+	undo, redo   [][]assignState // assignment history for Undo / Redo
+	cleanDepth   int             // len(undo) when last saved; -1 when no saved state is reachable
+	dirty        bool            // assignments changed since they were last saved
+	traceWin     *traceUI        // the Trace Picture window, when open
+	note         string          // extra status text, e.g. how many assignments were restored
 	recents      []string
 	onMenuChange func() // rebuilds the main menu (set by main)
 }
@@ -81,7 +85,10 @@ func newCutUI(a fyne.App, win fyne.Window) *cutUI {
 		func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(u.passRows[i].Text) },
 	)
 	u.passList.OnSelected = func(id widget.ListItemID) { u.selectPass(id) }
-	u.passList.OnUnselected = func(widget.ListItemID) { u.view.SetHighlights(nil) }
+	u.passList.OnUnselected = func(widget.ListItemID) {
+		u.view.SetHighlights(nil)
+		u.view.RestoreView() // put the view back where it was before the pass zoomed in
+	}
 	u.inside = widget.NewCheck("Include cut-outs inside the piece", nil)
 	u.inside.SetChecked(true)
 
@@ -128,15 +135,14 @@ func (u *cutUI) content() fyne.CanvasObject {
 		container.NewVBox(u.inside, rest),
 		nil, nil, u.list)
 
-	passSpace := canvas.NewRectangle(color.Transparent)
-	passSpace.SetMinSize(fyne.NewSize(0, 175))
-	passScroll := container.NewStack(passSpace, u.passList)
-	right := container.NewBorder(
-		nil,
+	// Materials above, passes below, with a draggable divider: whichever list
+	// needs room can have it (a long materials list, or a design with many passes).
+	passes := container.NewBorder(
 		container.NewVBox(widget.NewSeparator(), u.status, widget.NewSeparator(),
-			widget.NewLabelWithStyle("Cutting passes (click one to show it)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-			passScroll, export),
-		nil, nil, matBox)
+			widget.NewLabelWithStyle("Cutting passes (click one to show it)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})),
+		export, nil, nil, u.passList)
+	right := container.NewVSplit(matBox, passes)
+	right.Offset = 0.5
 
 	left := container.NewBorder(nil, container.NewHBox(fit,
 		widget.NewLabel("Click a piece to assign the selected material · right-click removes · wheel zooms · drag pans")),
@@ -148,7 +154,9 @@ func (u *cutUI) content() fyne.CanvasObject {
 
 // ── Opening designs ──────────────────────────────────────────────────────────
 
-func (u *cutUI) openDesign() {
+func (u *cutUI) openDesign() { u.confirmDiscard(u.showOpenDialog) }
+
+func (u *cutUI) showOpenDialog() {
 	dlg := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
 		if err != nil {
 			dialog.ShowError(err, u.win)
@@ -186,10 +194,11 @@ func (u *cutUI) openPath(path string) error {
 
 func (u *cutUI) setDesign(d *cutcore.Design, path string) {
 	u.design, u.file = d, path
+	u.undo, u.redo = nil, nil
 	u.note = u.restoreAssignments()
+	u.markSaved()
 	u.recordRecent(path)
 	u.view.SetDesign(d)
-	u.win.SetTitle(appName + " – " + filepath.Base(path))
 	u.refresh()
 }
 
@@ -203,17 +212,24 @@ func (u *cutUI) tapped(id int, secondary bool) {
 		u.view.SetHighlight(-1)
 		return
 	}
-	u.view.SetHighlight(id)
+	// The red highlight only shows what was clicked when nothing changes. Once a
+	// click assigns or clears a material the piece shows its real color: a
+	// highlight left on top would tint it and make the change look like it failed.
 	if secondary {
+		u.pushUndo()
 		u.design.UnassignPiece(id, u.inside.Checked)
+		u.view.SetHighlight(-1)
 		u.commit()
 		return
 	}
 	if u.active < 0 || u.active >= len(u.mats) {
+		u.view.SetHighlight(id)
 		u.status.SetText("Select a material in the list first, then click a piece.")
 		return
 	}
+	u.pushUndo()
 	u.design.AssignPiece(id, u.mats[u.active], u.inside.Checked && u.design.Paths[id].Closed)
+	u.view.SetHighlight(-1)
 	u.commit()
 }
 
@@ -222,6 +238,7 @@ func (u *cutUI) assignRemaining() {
 		u.status.SetText("Select a material, then use this to give it every outline that has none yet.")
 		return
 	}
+	u.pushUndo()
 	u.design.Assign(u.design.Unassigned(), u.mats[u.active])
 	u.commit()
 }
@@ -420,6 +437,7 @@ func (u *cutUI) materialDialog(title string, m cutcore.Material, idx int) {
 				}
 			}
 			nu := cutcore.Material{Name: nm, Color: col}
+			u.resetUndo()
 			if idx < 0 {
 				u.mats = append(u.mats, nu)
 			} else {
@@ -455,6 +473,7 @@ func (u *cutUI) removeMaterial() {
 			if !ok {
 				return
 			}
+			u.resetUndo()
 			if u.design != nil {
 				var ids []int
 				for i := range u.design.Paths {
@@ -682,7 +701,7 @@ func (u *cutUI) writeExport(dir, ext string, opt cutcore.ExportOptions) {
 	dialog.ShowInformation("Export complete", msg, u.win)
 }
 
-var errUnsupported = errors.New("only SVG designs can be opened so far")
+var errUnsupported = errors.New("only SVG designs and PNG or JPEG pictures can be opened")
 
 func (u *cutUI) showError(title string, err error) {
 	dialog.ShowError(fmt.Errorf("%s: %w", title, err), u.win)
@@ -708,17 +727,20 @@ func (u *cutUI) registerShortcuts() {
 	for _, s := range []struct {
 		key fyne.KeyName
 		fn  func()
-	}{{fyne.KeyO, u.openDesign}, {fyne.KeyE, u.exportPasses}} {
+	}{{fyne.KeyO, u.openDesign}, {fyne.KeyE, u.exportPasses}, {fyne.KeyT, u.openPicture}, {fyne.KeyS, u.saveNow}, {fyne.KeyZ, u.undoAssign}, {fyne.KeyY, u.redoAssign}} {
 		fn := s.fn
 		u.win.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: s.key, Modifier: fyne.KeyModifierShortcutDefault},
 			func(fyne.Shortcut) { fn() })
 	}
+	u.win.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyZ, Modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
+		func(fyne.Shortcut) { u.redoAssign() })
 }
 
-// commit is refresh plus saving the assignments, for every change the user makes.
+// commit is refresh plus marking the assignments unsaved, for every change the user makes.
 func (u *cutUI) commit() {
 	u.note = ""
-	u.saveAssignments()
+	u.dirty = true // saved by File > Save, or when the prompt on closing asks
+	u.updateTitle()
 	u.refresh()
 }
 

@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
+	"cut/internal/i18n"
 	"cut/internal/startup"
 )
 
@@ -52,8 +53,8 @@ func showAbout(a fyne.App) {
 	version := widget.NewLabel("Version: " + appVersion)
 	version.Alignment = fyne.TextAlignCenter
 
-	// Description - customize for your app (placeholder; rename-app.sh won't change it)
-	description := widget.NewLabel("A cross-platform Fyne application")
+	// Description: assets/i18n/about_<lang>.txt, or the embedded copy.
+	description := widget.NewLabel(i18n.AboutBody(appName, appVersion, appCopyright))
 	description.Alignment = fyne.TextAlignCenter
 	description.Wrapping = fyne.TextWrapWord
 
@@ -64,18 +65,18 @@ func showAbout(a fyne.App) {
 	author.Alignment = fyne.TextAlignCenter
 
 	// Links - update URLs for your project
-	licenseURL, _ := url.Parse("https://github.com/amarillier/KrankyBearCut/blob/main/LICENSE")
+	licenseURL, _ := url.Parse(licenseURLString)
 	licenseLink := widget.NewHyperlink("License Information", licenseURL)
 	licenseLink.Alignment = fyne.TextAlignCenter
 
-	githubURL, _ := url.Parse("https://github.com/amarillier/KrankyBearCut")
+	githubURL, _ := url.Parse(projectURL)
 	githubLink := widget.NewHyperlink("GitHub Repository", githubURL)
 	githubLink.Alignment = fyne.TextAlignCenter
 
 	// Windows only: which OpenGL path this launch uses (hardware, or the Mesa3D software fallback and its rasterizer).
 	var renderingRow fyne.CanvasObject = layout.NewSpacer()
 	if runtime.GOOS == "windows" {
-		credit := widget.NewLabel("The Windows package includes Mesa 3D (MIT and other licences) as a software OpenGL fallback: see mesa-fallback\\MESA-NOTICE.txt.")
+		credit := widget.NewLabel("The Windows package includes Mesa 3D (MIT and other licenses) as a software OpenGL fallback: see mesa-fallback\\MESA-NOTICE.txt.")
 		credit.Wrapping = fyne.TextWrapWord
 		credit.Alignment = fyne.TextAlignCenter
 		renderingRow = container.NewVBox(container.NewCenter(widget.NewLabel(renderingStatusText())), credit)

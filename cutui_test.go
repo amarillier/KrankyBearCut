@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -173,6 +174,7 @@ func TestAssignmentsSurviveReopen(t *testing.T) {
 	u.list.Select(3) // Green cardstock
 	tapAt(u, cutcore.Point{X: 215, Y: 15}, false)
 
+	u.saveNow() // clicking only marks the design changed; Save writes it
 	// "Close and reopen": a brand-new UI on the same preferences.
 	u2 := newCutUI(u.app, u.win)
 	if err := u2.openPath(file); err != nil {
@@ -192,6 +194,7 @@ func TestAssignmentsSurviveReopen(t *testing.T) {
 	// Clearing assignments is saved too.
 	u2.list.Select(0)
 	tapAt(u2, cutcore.Point{X: 5, Y: 5}, true)
+	u2.saveNow()
 	u3 := newCutUI(u.app, u.win)
 	_ = u3.openPath(file)
 	// Right-click cleared the card and its cut-out; only the green piece remains.
@@ -211,6 +214,7 @@ func TestSidecarMaterialMissingFromListIsAdded(t *testing.T) {
 	_ = u.openPath(file)
 	u.list.Select(len(u.mats) - 1)
 	tapAt(u, cutcore.Point{X: 215, Y: 15}, false)
+	u.saveNow()
 
 	u2 := newCutUI(u.app, u.win)
 	u2.mats = defaultMaterials() // fresh list without "Glitter gold"
@@ -392,4 +396,235 @@ func TestPassSelectSnapshot(t *testing.T) {
 	f, _ := os.Create(out)
 	defer f.Close()
 	_ = png.Encode(f, w.Canvas().Capture())
+}
+
+// ── Undo, unsaved changes ────────────────────────────────────────────────────
+
+func openTiny(t *testing.T) (*cutUI, string) {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "card.svg")
+	if err := os.WriteFile(file, []byte(tinySVG), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u, _ := newTestUI(t)
+	if err := u.openPath(file); err != nil {
+		t.Fatal(err)
+	}
+	return u, file
+}
+
+func TestClickingMarksUnsavedAndWritesNothing(t *testing.T) {
+	u, file := openTiny(t)
+	if u.dirty {
+		t.Fatal("a freshly opened design is not changed")
+	}
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false)
+	if !u.dirty || !strings.HasSuffix(u.win.Title(), "*") {
+		t.Errorf("dirty=%v title=%q, want unsaved marker", u.dirty, u.win.Title())
+	}
+	if _, err := os.Stat(cutcore.SidecarPath(file)); err == nil {
+		t.Error("a click must not write the sidecar by itself")
+	}
+	u.saveNow()
+	if u.dirty || strings.HasSuffix(u.win.Title(), "*") {
+		t.Errorf("after Save: dirty=%v title=%q", u.dirty, u.win.Title())
+	}
+	if _, err := os.Stat(cutcore.SidecarPath(file)); err != nil {
+		t.Errorf("Save should write the sidecar: %v", err)
+	}
+}
+
+func TestUndoRedoAssignments(t *testing.T) {
+	u, _ := openTiny(t)
+	un0 := len(u.design.Unassigned())
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false)
+	after1 := len(u.design.Unassigned())
+	u.list.Select(3)
+	tapAt(u, cutcore.Point{X: 215, Y: 15}, false)
+	after2 := len(u.design.Unassigned())
+	if !(after1 < un0 && after2 < after1) {
+		t.Fatalf("setup: unassigned %d -> %d -> %d", un0, after1, after2)
+	}
+	u.undoAssign()
+	if got := len(u.design.Unassigned()); got != after1 {
+		t.Errorf("after one undo %d unassigned, want %d", got, after1)
+	}
+	u.undoAssign()
+	if got := len(u.design.Unassigned()); got != un0 {
+		t.Errorf("after two undos %d unassigned, want %d", got, un0)
+	}
+	if u.dirty {
+		t.Error("undoing back to the opened state leaves nothing unsaved")
+	}
+	u.redoAssign()
+	u.redoAssign()
+	if got := len(u.design.Unassigned()); got != after2 {
+		t.Errorf("after redo %d unassigned, want %d", got, after2)
+	}
+	if !u.dirty {
+		t.Error("redo changes the design again")
+	}
+	u.undoAssign()
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false) // a new change drops the redo history
+	u.redoAssign()
+	if got := len(u.design.Unassigned()); got == after2 {
+		t.Error("redo after a new change must do nothing")
+	}
+}
+
+func TestUndoUndoesRightClickRemoval(t *testing.T) {
+	u, _ := openTiny(t)
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false)
+	assigned := len(u.design.Unassigned())
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, true)
+	if len(u.design.Unassigned()) == assigned {
+		t.Fatal("setup: right-click should have cleared it")
+	}
+	u.undoAssign()
+	if got := len(u.design.Unassigned()); got != assigned {
+		t.Errorf("undo of a removal: %d unassigned, want %d", got, assigned)
+	}
+}
+
+func TestConfirmDiscardOnlyAsksWhenUnsaved(t *testing.T) {
+	u, file := openTiny(t)
+	ran := 0
+	u.confirmDiscard(func() { ran++ })
+	if ran != 1 {
+		t.Fatal("nothing unsaved: continue straight away")
+	}
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false)
+	u.confirmDiscard(func() { ran++ })
+	if ran != 1 {
+		t.Fatal("unsaved changes: must wait for an answer")
+	}
+	// Don't save: carry on, nothing written, no longer asks.
+	u.finishDiscard(false, func() { ran++ })
+	if ran != 2 || u.dirty {
+		t.Errorf("Don't save: ran=%d dirty=%v", ran, u.dirty)
+	}
+	if _, err := os.Stat(cutcore.SidecarPath(file)); err == nil {
+		t.Error("Don't save must not write the sidecar")
+	}
+	// Save: writes, then carries on.
+	tapAt(u, cutcore.Point{X: 215, Y: 15}, false)
+	u.finishDiscard(true, func() { ran++ })
+	if ran != 3 {
+		t.Errorf("Save: ran=%d", ran)
+	}
+	if _, err := os.Stat(cutcore.SidecarPath(file)); err != nil {
+		t.Errorf("Save must write the sidecar: %v", err)
+	}
+}
+
+func TestEditingAMaterialClearsUndoButStaysUnsaved(t *testing.T) {
+	u, _ := openTiny(t)
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false)
+	u.resetUndo()
+	u.commit()
+	u.undoAssign()
+	if !u.dirty {
+		t.Error("after a material edit there is no saved state to undo back to")
+	}
+}
+
+// A click that assigns must not leave the red "you clicked here" wash on the piece,
+// or the new color looks wrong and the click looks like it did nothing.
+func TestAssigningClearsClickHighlight(t *testing.T) {
+	u, _ := openTiny(t)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false) // no material chosen: highlight only
+	if len(u.view.highlight) == 0 {
+		t.Fatal("with no material chosen, the click should highlight the piece")
+	}
+	u.list.Select(0)
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, false)
+	if len(u.view.highlight) != 0 {
+		t.Error("highlight left on an assigned piece tints its color")
+	}
+	tapAt(u, cutcore.Point{X: 5, Y: 5}, true) // right-click clears
+	if len(u.view.highlight) != 0 {
+		t.Error("highlight left after clearing a material")
+	}
+}
+
+// Selecting a pass zooms only when its pieces are a small part of the view, and
+// leaving the pass puts the view back.
+func TestPassSelectionZoomsOnlyWhenUsefulAndRestores(t *testing.T) {
+	u, _ := openTiny(t)
+	u.view.Resize(fyne.NewSize(800, 600))
+	u.list.Select(0)
+	u.assignRemaining() // everything in one pass: it already fills the view
+	if len(u.passRows) != 1 {
+		t.Fatalf("passes = %d, want 1", len(u.passRows))
+	}
+	z0 := u.view.zoom
+	u.passList.Select(0)
+	if u.view.zoom != z0 {
+		t.Errorf("a pass that fills the view must not zoom: %v -> %v", z0, u.view.zoom)
+	}
+
+	// One small piece is worth zooming to; leaving puts the view back.
+	small := 0
+	for i, p := range u.design.Paths {
+		lo, hi := cutcoreBounds(p.Points)
+		lo0, hi0 := cutcoreBounds(u.design.Paths[small].Points)
+		if (hi.X-lo.X)*(hi.Y-lo.Y) < (hi0.X-lo0.X)*(hi0.Y-lo0.Y) {
+			small = i
+		}
+	}
+	u.view.ZoomTo([]int{small})
+	if u.view.zoom <= z0*zoomWorthwhile {
+		t.Fatalf("zoom to the smallest piece should zoom in: %v", u.view.zoom)
+	}
+	u.view.RestoreView()
+	if u.view.zoom != z0 {
+		t.Errorf("view not restored: %v, want %v", u.view.zoom, z0)
+	}
+
+	// A manual zoom after a pass zoom is not overridden.
+	u.view.ZoomTo([]int{small})
+	u.view.Scrolled(&fyne.ScrollEvent{Scrolled: fyne.NewDelta(0, 10)})
+	z2 := u.view.zoom
+	u.view.RestoreView()
+	if u.view.zoom != z2 {
+		t.Error("RestoreView must not undo the user's own zoom")
+	}
+}
+
+// Clicking, scrolling or dragging the canvas with no design open (a blank start, or
+// after a trace closed the old design) must do nothing rather than crash.
+func TestEmptyCanvasIgnoresMouse(t *testing.T) {
+	u, _ := newTestUI(t)
+	u.view.Resize(fyne.NewSize(800, 600))
+	pos := fyne.NewPos(100, 100)
+	u.view.Tapped(&fyne.PointEvent{Position: pos})
+	u.view.TappedSecondary(&fyne.PointEvent{Position: pos})
+	u.view.Scrolled(&fyne.ScrollEvent{PointEvent: fyne.PointEvent{Position: pos}, Scrolled: fyne.NewDelta(0, 5)})
+	u.view.Dragged(&fyne.DragEvent{PointEvent: fyne.PointEvent{Position: pos}, Dragged: fyne.NewDelta(3, 3)})
+	u.view.ZoomTo([]int{0})
+	u.view.Fit()
+	u.view.Refresh()
+
+	// And after a design was open and then closed (what a trace does).
+	u2, file := openTiny(t)
+	_ = file
+	u2.view.Resize(fyne.NewSize(800, 600))
+	u2.closeDesign()
+	u2.view.Tapped(&fyne.PointEvent{Position: pos})
+	u2.view.TappedSecondary(&fyne.PointEvent{Position: pos})
+	u2.view.Refresh()
+}
+
+func TestNilDesignBoundsIsEmptyNotACrash(t *testing.T) {
+	var d *cutcore.Design
+	lo, hi := d.Bounds()
+	if !math.IsInf(lo.X, 1) || !math.IsInf(hi.X, -1) {
+		t.Errorf("nil design bounds = %v..%v, want an empty (infinite) box", lo, hi)
+	}
 }

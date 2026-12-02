@@ -71,7 +71,7 @@ func main() {
 	win.SetContent(ui.content())
 	ui.onMenuChange = func() { win.SetMainMenu(buildMenu(a, win, ui)) }
 	win.SetMainMenu(buildMenu(a, win, ui))
-	setupSystemTray(a, win)
+	setupSystemTray(a, win, ui)
 	if *openFlag != "" {
 		if err := ui.openPath(*openFlag); err != nil {
 			dialog.ShowError(err, win)
@@ -84,7 +84,7 @@ func main() {
 	// clean loop iteration outside whatever callback triggered it — quitting
 	// directly from inside a menu-item click or close-intercept callback can hang
 	// on Windows (see CLAUDE.md "Quitting cleanly").
-	win.SetCloseIntercept(func() { fyne.Do(func() { quitApp(a, win) }) })
+	win.SetCloseIntercept(func() { fyne.Do(func() { ui.quit(a, win) }) })
 
 	checkForUpdatesAuto(a) // quiet, once-per-day check; dialog only if an update exists
 
@@ -136,17 +136,32 @@ func quitApp(a fyne.App, win fyne.Window) {
 func buildMenu(a fyne.App, win fyne.Window, ui *cutUI) *fyne.MainMenu {
 	openItem := fyne.NewMenuItem("Open Design…", ui.openDesign)
 	openItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyO, Modifier: fyne.KeyModifierShortcutDefault}
+	traceItem := fyne.NewMenuItem("Trace Picture…", ui.openPicture)
+	traceItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierShortcutDefault}
+	sampleItem := fyne.NewMenuItem("Open Sample Picture…", ui.openSample)
+	saveItem := fyne.NewMenuItem("Save", ui.saveNow)
+	saveItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyS, Modifier: fyne.KeyModifierShortcutDefault}
 	exportItem := fyne.NewMenuItem("Export Passes…", ui.exportPasses)
 	exportItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyE, Modifier: fyne.KeyModifierShortcutDefault}
+	quitItem := fyne.NewMenuItem("Quit", func() { fyne.Do(func() { ui.quit(a, win) }) })
+	quitItem.IsQuit = true // also the macOS app-menu Quit, so unsaved changes are asked about there too
 	fileMenu := fyne.NewMenu("File",
 		openItem,
+		traceItem,
+		sampleItem,
 		ui.recentMenuItem(),
+		saveItem,
 		exportItem,
 		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem("Preferences…", ui.preferences),
 		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem("Quit", func() { fyne.Do(func() { quitApp(a, win) }) }),
+		quitItem,
 	)
+	undoItem := fyne.NewMenuItem("Undo", ui.undoAssign)
+	undoItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyZ, Modifier: fyne.KeyModifierShortcutDefault}
+	redoItem := fyne.NewMenuItem("Redo", ui.redoAssign)
+	redoItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyZ, Modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift}
+	editMenu := fyne.NewMenu("Edit", undoItem, redoItem)
 	viewMenu := fyne.NewMenu("View",
 		fyne.NewMenuItem("Light Theme", func() { setLightTheme(a) }),
 		fyne.NewMenuItem("Dark Theme", func() { setDarkTheme(a) }),
@@ -158,13 +173,13 @@ func buildMenu(a fyne.App, win fyne.Window, ui *cutUI) *fyne.MainMenu {
 		fyne.NewMenuItem("Check for Updates", func() { checkForUpdatesManual(a) }),
 		fyne.NewMenuItem("About", func() { showAbout(a) }),
 	)
-	return fyne.NewMainMenu(fileMenu, viewMenu, helpMenu)
+	return fyne.NewMainMenu(fileMenu, editMenu, viewMenu, helpMenu)
 }
 
 // setupSystemTray mirrors the main menu. Tray callbacks fire off the main
 // goroutine, so every body is wrapped in fyne.Do (CLAUDE.md "fyne.Do is
 // mandatory").
-func setupSystemTray(a fyne.App, win fyne.Window) {
+func setupSystemTray(a fyne.App, win fyne.Window, ui *cutUI) {
 	desk, ok := a.(desktop.App)
 	if !ok {
 		return // not a desktop driver
@@ -181,7 +196,7 @@ func setupSystemTray(a fyne.App, win fyne.Window) {
 		fyne.NewMenuItem("Check for Updates", func() { checkForUpdatesManual(a) }),
 		fyne.NewMenuItem("About", func() { fyne.Do(func() { showAbout(a) }) }),
 		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem("Quit", func() { fyne.Do(func() { quitApp(a, win) }) }),
+		fyne.NewMenuItem("Quit", func() { fyne.Do(func() { ui.quit(a, win) }) }),
 	)
 	desk.SetSystemTrayMenu(menu)
 	desk.SetSystemTrayIcon(resourceKrankyBearCutPng)

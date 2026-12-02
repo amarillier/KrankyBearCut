@@ -11,7 +11,7 @@ import (
 // Point is a position in millimetres, Y increasing downward (SVG convention).
 type Point struct{ X, Y float64 }
 
-// Color is an sRGB colour.
+// Color is an sRGB color.
 type Color struct{ R, G, B uint8 }
 
 // Path is one cuttable polyline. Curves are flattened by importers, because
@@ -40,10 +40,14 @@ type Design struct {
 	Images []RefImage // reference pictures (color hints only), may be empty
 }
 
-// Bounds returns the bounding box of all path points.
+// Bounds returns the bounding box of all path points. A nil or empty design
+// gives an inverted (infinite) box, which callers treat as "nothing to show".
 func (d *Design) Bounds() (min, max Point) {
 	min = Point{math.Inf(1), math.Inf(1)}
 	max = Point{math.Inf(-1), math.Inf(-1)}
+	if d == nil {
+		return
+	}
 	for _, p := range d.Paths {
 		for _, pt := range p.Points {
 			min.X, min.Y = math.Min(min.X, pt.X), math.Min(min.Y, pt.Y)

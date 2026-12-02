@@ -2,7 +2,7 @@ identity:
     name: KrankyBearCut
     id: com.github.amarillier.KrankyBearCut
     version: "0.1.0"
-    publisher: 'Allan Marillier, 2025-'
+    publisher: 'Allan Marillier, 2026-'
     vendor: Allan Marillier
     url: 'https://github.com/amarillier/KrankyBearCut'
     description: KrankyBear Cut - Cross-platform Fyne application
@@ -33,6 +33,8 @@ payload:
       recursive: true
     - source: ReleaseNotes.md
       dest: ''
+    - source: assets/images/KrankyBear.png
+      dest: samples
     - source: assets/mesa-win/opengl32.dll
       dest: mesa-fallback
       os:

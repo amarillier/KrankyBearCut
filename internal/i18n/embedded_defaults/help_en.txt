@@ -2,67 +2,253 @@
 
 OVERVIEW
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-{{app_name}} takes a design with several pieces, lets you say which paper, card or
-vinyl each piece is cut from, and writes one file per material. Each file is one
-cutting pass: open it in Silhouette Studio, load that material, cut, and move on to
-the next. No dragging pieces on and off the canvas between colors.
+{{app_name}} gets a multi-color paper-cutting job ready for a Silhouette cutter
+(Cameo, Portrait). You decide which paper, card or vinyl each piece is cut from, and
+the app writes one file per material. Each file is one cutting pass: open it in
+Silhouette Studio, load that material, cut, then move on to the next. No dragging
+pieces on and off the canvas between colors.
 
-QUICK START
+There are two ways to start:
+  - Open a design that already has cut lines (an SVG, for example one exported from
+    Silhouette Studio), or
+  - Trace a picture (PNG or JPG) that has colors but no cut lines, such as public
+    domain art or an AI-generated image. You click the colors and the app makes the
+    cut lines for you.
+
+Either way you end up in the same place: a design on the canvas, a list of materials,
+and a list of cutting passes ready to export.
+
+QUICK START: A DESIGN THAT HAS CUT LINES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. File > Open Design (Ctrl/Cmd+O), or drag an .svg file onto the window.
-   An SVG exported from Silhouette Studio works.
 2. Pick a material in the Materials list (top right).
 3. Click a piece on the canvas to give it that material. Repeat for each material.
 4. Check the Cutting passes list (bottom right): one row per material.
-5. File > Export Passes (Ctrl/Cmd+E), choose DXF or SVG and a folder.
-6. Open the first file in Silhouette Studio, load that material, and cut. Repeat
+5. File > Save (Ctrl/Cmd+S) to keep your choices.
+6. File > Export Passes (Ctrl/Cmd+E), choose DXF or SVG and a folder.
+7. Open the first file in Silhouette Studio, load that material, and cut. Repeat
    for each file.
 
-Your assignments are saved automatically beside the design, so you can close the
-app and come back to the same job.
-
-THE CANVAS
+QUICK START: A PICTURE WITH NO CUT LINES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Click            give the clicked piece the selected material
-  Right-click      remove the material from the clicked piece
-  Mouse wheel      zoom in or out at the pointer
-  Drag             pan
-  Fit view         show the whole design again
+1. File > Trace Picture (Ctrl/Cmd+T), or drag a .png or .jpg onto the window.
+2. Enter how wide the finished piece will be.
+3. Press Auto-detect shapes for a first try, or click colors in the picture yourself.
+4. Fine-tune with the sliders (see TRACE A PICTURE below), and Delete any shape you
+   do not want.
+5. Press Create design. The outlines are saved as an SVG beside the picture, opened
+   in the main window and given cardstock names, so the passes are ready to export.
 
-Pieces with a material are filled with that material's color. Pieces with no
-material yet are a faint grey. A thin red outline marks the piece you last clicked.
+TRY IT: THE SAMPLE PICTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+A sample picture, the KrankyBear mascot, comes with the app so you can see how tracing
+behaves before you use your own art. It is installed in the "samples" folder beside the
+app. (In a source checkout it is assets/images/KrankyBear.png.)
 
-"Include cut-outs inside the piece" (on by default) gives a piece's holes, such as
-the diamonds cut out of a card front, the same material as the piece, because they
-are cut from the same sheet. Turn it off when the shapes inside a piece are
-separate pieces of a different paper that just sit on top of it.
+First run:
+  1. File > Open Sample Picture. Keep the width at 150 mm (about 6 in) and press Continue.
+  2. Press Auto-detect shapes. It turns Colors to 8 for you and makes about 6 layers
+     and 30 pieces: a dark brown outline (cut whole, as the bear's silhouette), several
+     browns on top of it, and the golden eyes. The status line totals the pieces per
+     cardstock.
+  3. Click each layer in the Shapes list to see where it sits on the picture.
+  4. Press Create design. The SVG is saved in Documents/KrankyBear Cut Projects, because
+     the folder the app is installed in is normally read-only. Then look at the
+     Materials and Cutting passes lists: each brown already has its cardstock name.
+  5. File > Export Passes and look at the files it writes, one per cardstock.
+
+Now experiment. Close the trace window and open the sample again before each change so
+you always compare against the same starting point. These numbers are for the defaults
+(150 mm wide, Blur 1, Ignore specks 4) with only the named setting changed; yours may
+differ by a little.
+
+  Change                        What you should see (layers / pieces)
+  ----------------------------  --------------------------------------------------------
+  Auto-detect as it comes       6 layers, about 31 pieces (the starting point)
+  Colors 4                      3 layers, 22 pieces: the simplest. The eyes are no longer
+                                a color of their own.
+  Colors 6                      5 layers, 31 pieces
+  Colors 12                     8 layers, 33 pieces: extra shades of brown
+  Colors 16                     10 layers, 36 pieces: more shades, more cardstock to buy
+  Blur 0                        28 pieces: edges a little rougher
+  Blur 5                        22 pieces: the tips of the fur are smoothed away
+  Ignore specks 1               66 pieces: a crowd of tiny slivers along every color edge
+  Ignore specks 10              24 pieces
+  Ignore specks 20              18 pieces: tiny details start to disappear too
+
+Two recipes to try. After changing the sliders, press Auto-detect shapes again:
+  Easiest to cut      Colors 4, Blur 3, Ignore specks 10  ->  3 layers, 19 pieces.
+  Most detail         Colors 12, Blur 0, Ignore specks 1   ->  10 layers, 47 pieces,
+                      many of them tiny. Nice on screen, fiddly with a blade.
+
+Clicking by hand (start fresh with Colors off):
+  Tolerance           Click the brown fur. At Tolerance 10 or 25 you get only a small patch.
+                      At 45 you get the whole brown area. At 90 it starts spreading into
+                      the neighboring browns. Pick the lowest value that fills the area.
+  Select every match  Set Colors to 8, then click a golden eye. With the option off you
+                      get one eye (1 piece). Tick it and you get both eyes (2 pieces).
+  Fill holes          After Auto-detect, select the dark outline layer. With Fill holes on
+                      it is the whole silhouette (5 pieces). Turn it off and the same
+                      layer becomes 5 pieces plus 5 holes: a thin outline with the face
+                      cut out of it. Turn it back on for layered paper.
+  Cut out of shape    Switch to "Click cuts that area out of the selected shape", select
+                      a layer, and click part of it to take that part away.
+
+Whichever you choose, Delete any layer you do not want, then Create design. Once you are
+happy with the settings, use your own pictures the same way.
+
+THE MAIN WINDOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+On the left is the canvas showing your design. On the right are the Materials list
+(top) and the Cutting passes list (bottom), with Export passes under them. Drag the bar
+between the two lists to give either more room, and drag the bar beside the canvas to
+make the whole panel wider.
+
+The canvas:
+  Click          give the clicked piece the selected material
+  Right-click    remove the material from the clicked piece
+  Mouse wheel    zoom in or out at the pointer
+  Drag           pan
+  Fit view       show the whole design again
+
+Pieces with a material are filled with that material's color. Pieces with no material
+yet are a faint gray. A red wash marks the piece you clicked while no material is
+selected, so you can see what you hit; it disappears as soon as a click assigns or
+clears a material.
+
+"Include cut-outs inside the piece" (on by default) gives a piece's holes, such as the
+diamonds cut out of a card front, the same material as the piece, because they are cut
+from the same sheet. Turn it off when the shapes inside a piece are separate pieces of
+a different paper that just sit on top of it. (After a trace it is turned off for you,
+because traced layers sit on top of each other on purpose.)
 
 "Assign all unassigned" gives every outline that has no material yet the selected
 material.
 
 MATERIALS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-A material is a name and a swatch color, for example "Red cardstock". Use Add, Edit
-and Remove under Materials. Renaming or recoloring a material updates every piece
-using it. Removing one makes its pieces unassigned again. Your list is remembered
-between runs. Two materials with the same color are still two separate passes (for
-example green cardstock and green vinyl).
+A material is a name and a swatch color, for example "Red cardstock". Use Add, Edit and
+Remove under Materials. Renaming or recoloring a material updates every piece using it.
+Removing one makes its pieces unassigned again. Your list is remembered between runs.
+Two materials with the same color are still two separate passes (for example green
+cardstock and green vinyl).
 
-The preview picture inside a design rarely matches your real paper, so you choose
-materials yourself instead of the app guessing from it.
+The number beside each material is how many outlines use it.
 
 CUTTING PASSES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Each row of the Cutting passes list is one pass and says what is in it, for example
-"3 pieces, 1 dashed line (23 dashes)". Click a row to highlight everything in that
-pass in red and zoom to it. This is also the way to find tiny things such as a
-dashed fold line. "No material yet" lists everything you have not assigned.
+"3 pieces, 1 dashed line (23 dashes)". Click a row to outline everything in that pass in
+red. If its pieces are small, the view also zooms in on them; this is the way to find
+tiny things such as a dashed fold line. Clicking anywhere else puts the view back where
+it was. (A pass that already fills the view does not zoom.) "No material yet" lists
+everything you have not assigned.
 
 DASHED LINES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Silhouette Studio draws some lines, such as a fold or score line, as many short
-dashes. Click any one dash and the whole dashed line is assigned or cleared. Give it
-its own material (such as "Fold / score line") so it becomes its own pass.
+Silhouette Studio draws some lines, such as a fold or score line, as many short dashes.
+The app joins dashed outlines back into continuous cut lines. Click any one dash and the
+whole dashed line is assigned or cleared. Give it its own material (such as "Fold /
+score line") so it becomes its own pass.
+
+TRACE A PICTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Use this for artwork that has colors but no cut lines. Tracing starts a new design, so
+any open design is closed first (you are asked about unsaved changes).
+
+  1. File > Trace Picture, or drop a .png or .jpg on the window.
+  2. Enter the finished width in mm or inches. The height follows the picture.
+  3. Click a color in the picture to make a shape. Shapes are tinted; the selected
+     shape also has a yellow edge.
+  4. Repeat for each piece, or press Auto-detect shapes.
+  5. Create design saves the outlines and opens them in the main window.
+
+When the design is created, each shape's color is given a cardstock name ("Dark brown
+cardstock", "Light green cardstock") and its pieces are assigned to it. A material with
+that name in your list is reused; otherwise one is added. Colors with the same name
+share one cardstock and one cutting pass, so the cut list may show fewer rows than the
+trace window shows layers. Untick "Name the cardstock colors for me" to assign by hand.
+
+The sliders and options (they change the selected shape straight away; with nothing
+selected they set the values for your next click):
+  Tolerance   How different a color may be and still count as the same. Lower it when
+              a shape leaks into a similar neighbor (a white cheek next to white
+              paper). Raise it when a shape comes out in patches.
+  Blur        Smooths paper grain and JPEG speckle before matching. Raise it when a
+              shape is speckled.
+  Colors      Flattens shading, texture and noise into a few solid colors, like
+              converting a picture to 8 colors in an old paint program. Clicks then
+              match whole areas with no specks of a slightly different color. The
+              picture shows the reduced colors, so you see what you will get.
+  Ignore specks   Cleans the selection: loose bits and tiny holes smaller than this
+              (in mm squared) are removed, so the shaded area is what gets cut. The
+              default, 4, is about 2 x 2 mm: too small to cut out of cardstock anyway.
+              Raise it for fewer, bigger pieces; lower it to keep fine detail.
+  Select every match   Select every pixel of that color, not just the touching area.
+              One click can pick all three red stars.
+  Fill holes  On by default: each shape is cut whole, because the next color sits on top
+              of it (the cat stays solid under its white cheeks). Turn it off to cut the
+              holes, for a window you want to see through.
+
+Two click modes (above the sliders):
+  Click makes a new shape
+              The normal mode. Clicking a color makes a shape from it. Clicking an area
+              that already belongs to a shape selects that shape instead.
+  Click cuts that area out of the selected shape
+              Select a shape in the list first, then click the part to remove. Example:
+              the face shape also took in the nose; switch to this mode, click the nose
+              to cut it out, then switch back.
+
+Auto-detect shapes:
+  Makes one shape per color and stacks them as layers, biggest first. The darkest
+  outline color becomes the whole silhouette and the other colors sit on top of it.
+  The page color and thin edge halos are skipped. Layers are named by color ("Layer 2 ·
+  Dark brown") and the status line totals the pieces per cardstock, just as the cut list
+  will. If you change Blur or Colors afterwards, the layers are rebuilt for the new
+  colors (as long as you have not added shapes by hand). Turning Colors off turns the
+  layers into ordinary shapes; run Auto-detect again to get layers back.
+
+The shapes list:
+  Each row shows the shape's color, name, how many separate pieces it is cut as, and its
+  size. "4 pieces" means four separate cut-outs of the same color (four stars); each is
+  cut on its own. Clicking a shaded area on the picture selects its shape.
+  Rename, Delete and Deselect (or Esc) are under the list. Fit resets the zoom.
+  Close asks before throwing away shapes you have not turned into a design.
+
+The Trace Picture window opens at the size you last left it.
+
+Tips:
+  - Zoom in with the scroll wheel to click small areas.
+  - A clear, high-resolution picture traces much better than a small or blurry one.
+  - Flat artwork with few colors and no shading is easiest. For shaded pictures, reduce
+    Colors first.
+  - Too many tiny pieces? Raise Ignore specks or Blur.
+  - Layers merge with the wrong neighbor? Lower Tolerance.
+
+UNDO, SAVING AND SAVED INFORMATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Edit > Undo (Ctrl/Cmd+Z) steps back through your material assignments, many steps deep.
+Redo is Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y). Editing or removing a material itself cannot be
+undone and clears the undo history.
+
+Your changes are not written until you choose File > Save (Ctrl/Cmd+S). A * in the window
+title means unsaved changes. The app asks (Save, Don't save or Cancel) before you open
+another design, open a recent file, drop a file, start a trace or quit. A freshly created
+traced design is saved for you, so Don't save always returns to that starting point.
+
+What is remembered:
+  Assignments   saved beside the design as <name>.svg.kbcut.json when you Save. If you
+                export the design again from Silhouette Studio, pieces are matched by
+                shape, and anything that no longer matches is left unassigned.
+  Materials     your materials list.
+  Recent files  File > Open Recent lists the last 10 designs.
+  Preferences   File > Preferences can reopen the last design at startup.
+  Export        format, layout, mat size, margin, gap and folder.
+  Projects      a traced design is saved beside its picture, or in Documents/KrankyBear
+                Cut Projects when that folder is read-only (as the sample's is).
+  Windows       the main window and the Trace Picture window each reopen at the size
+                you last left them.
+  Theme         View > Light, Dark or System Theme.
 
 EXPORT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -70,41 +256,69 @@ File > Export Passes writes one file per pass, named like
     cat_01_White-cardstock.dxf   cat_02_Red-cardstock.dxf
 The number is the order of the pass. The app remembers your last choices.
 
-  Format    DXF works in every Silhouette Studio edition. SVG needs Designer
-            Edition or higher. Units are millimetres.
-  Layout    "Arrange each pass's pieces in a compact cluster" gathers the pieces
-            of each pass together on a mat, wherever they were in the design, so
-            you do not have to move them. A piece keeps its cut-outs. A piece is
-            turned 90 degrees only when it is too wide for the mat. If a pass
-            does not fit on one mat the extra mats are written as _mat2, _mat3,
-            and so on. A piece larger than the mat is placed as it is, with a
-            warning.
+  Format    DXF works in every Silhouette Studio edition. SVG needs Designer Edition or
+            higher. Units are millimeters.
+  Layout    "Arrange each pass's pieces in a compact cluster" gathers the pieces of each
+            pass together on a mat, wherever they were in the design, so you do not
+            have to move them. A piece keeps its cut-outs. A piece is turned 90 degrees
+            only when it is too wide for the mat. If a pass does not fit on one mat, the
+            extra mats are written as _mat2, _mat3, and so on. A piece larger than the
+            mat is placed as it is, with a warning.
   Mat size  Letter (8.5 x 11 in), 12 x 12 in, A4, or 12 x 24 in.
   Margin    clear border on every side of the mat, in mm.
   Gap       space between packed pieces, in mm.
 
-Inside each pass the pieces are cut in a sensible order: inner pieces before the
-piece around them, then the shortest travel for the blade.
+Inside each pass the pieces are cut in a sensible order: inner pieces before the piece
+around them, then the shortest travel for the blade.
 
-If a fold or score line has to line up with a cut piece on the same sheet, turn
-Layout off, so every pass keeps the original positions.
+If a fold or score line has to line up with a cut piece on the same sheet, turn Layout
+off, so every pass keeps the original positions.
 
 If Silhouette Studio changes the size of an imported DXF, check its DXF import
 preferences, since DXF files do not carry units.
 
-SAVED INFORMATION
+MENUS AND SHORTCUTS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Assignments   saved beside the design as <name>.svg.kbcut.json after every
-                change. If you export the design again from Silhouette Studio,
-                pieces are matched by shape, and anything that no longer matches
-                is left unassigned.
-  Recent files  File > Open Recent lists the last 10 designs.
-  Preferences   File > Preferences can reopen the last design at startup.
-  Export        format, layout, mat size, margin, gap and folder are remembered.
+(Use Cmd instead of Ctrl on a Mac.)
+  File    Open Design              Ctrl+O
+          Trace Picture            Ctrl+T
+          Open Sample Picture      the KrankyBear sample, to learn on
+          Open Recent              the last 10 designs
+          Save                     Ctrl+S
+          Export Passes            Ctrl+E
+          Preferences              reopen the last design at startup
+          Quit
+  Edit    Undo                     Ctrl+Z
+          Redo                     Ctrl+Shift+Z (or Ctrl+Y)
+  View    Light, Dark and System theme
+  Help    Help, Release Notes, Check for Updates, About
+  Trace window   Esc deselects the selected shape.
+
+The system tray (notification area) menu mirrors Help and the themes and has Show and
+Quit. Quitting from it also asks about unsaved changes.
+
+Check for Updates looks for a newer release once a day on its own (it only speaks up if
+there is one) and any time you choose it from the Help menu.
 
 LIMITS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-- Only SVG designs can be opened so far. DXF and picture (PNG, JPG) tracing are
-  planned.
+- Designs open from SVG (and traced pictures). DXF import is planned.
+- Tracing follows color, not meaning: neighboring areas of nearly the same color can
+  merge, and shading inside a shape can split it. Adjust Tolerance, Blur and Colors.
+- Traced outlines are smoothed polygons, not true curves, and your click selections are
+  not saved: reopening a picture starts the trace again (the saved SVG keeps working).
+- Very large pictures are not scaled down and may be slow.
+- Changes are written only when you Save. If the app crashes first, they are lost.
 - The app does not talk to the cutter. It writes files for Silhouette Studio.
 - Direct cutting over USB may come later.
+
+MORE INFORMATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+For documentation, bug reports or feature requests:
+  GitHub         https://github.com/amarillier/KrankyBearCut
+  License        GPL v3: the LICENSE file in the repository (and the link below)
+  Release Notes  Help > Release Notes. They are installed with the app; a copy of the
+                 program run on its own, without its files, shows a link instead.
+
+FREE SOFTWARE: use it anywhere, anytime, for any purpose. No registration, no tracking,
+no phone-home (apart from the update check described above).
