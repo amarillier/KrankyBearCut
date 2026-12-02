@@ -151,3 +151,14 @@ func (us unitSystem) lengthLabel(mm float64) string {
 	}
 	return fmt.Sprintf("%.1f mm", mm)
 }
+
+// overlapLabel describes the Overlap / inset slider: "off", "grow 0.3 mm", "shrink 0.012 in".
+func (us unitSystem) overlapLabel(mm float64) string {
+	switch {
+	case mm > 0.0001:
+		return "grow " + us.lengthLabel(mm)
+	case mm < -0.0001:
+		return "shrink " + us.lengthLabel(-mm)
+	}
+	return "off"
+}

@@ -99,6 +99,6 @@ section "Done in $((SECONDS - START))s ($VERSION)"
 ls -lh bin 2>/dev/null || true
 ls -lh installers 2>/dev/null || true
 
-echo "'Copy installer to Windows for testing"
+echo "Copy installer to Windows for testing"
 rm ~/AllanMWin/Allan/Source/go/KrankyBearCut/installers/*
 cp installers/*.exe ~/AllanMWin/Allan/Source/go/KrankyBearCut/installers

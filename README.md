@@ -55,8 +55,9 @@ File > Trace Picture (or drop a `.png` or `.jpg` on the window):
 
 **Come back to it later:** Create design also saves the trace beside the design. Open the
 design and choose **File > Edit Trace of This Design** to get the window back exactly as you
-left it. An optional **Overlap** slider grows each layer slightly (the base layer excepted),
-for pieces that sit side by side.
+left it. An optional **Overlap / inset** slider grows each layer slightly (for pieces that sit side
+by side) or shrinks it (so a thin band of the layer beneath shows, like a mat border). The base
+layer keeps its size.
 
 ### Try it on the sample
 

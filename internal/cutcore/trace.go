@@ -581,3 +581,20 @@ func (m *Mask) BoxArea() int {
 	}
 	return (maxX - minX + 1) * (maxY - minY + 1)
 }
+
+// Erode returns a copy of the mask shrunk inward by about radius pixels from every
+// edge (the reverse of Dilate). Parts thinner than twice the radius disappear. A side
+// where the shape runs off the edge of the picture is not shrunk, since there is no
+// edge there to move.
+func (m *Mask) Erode(radius int) *Mask {
+	inv := &Mask{Rect: m.Rect, Bits: make([]bool, len(m.Bits))}
+	for i, on := range m.Bits {
+		inv.Bits[i] = !on
+	}
+	grown := inv.Dilate(radius)
+	out := &Mask{Rect: m.Rect, Bits: make([]bool, len(m.Bits))}
+	for i, on := range grown.Bits {
+		out.Bits[i] = !on
+	}
+	return out
+}

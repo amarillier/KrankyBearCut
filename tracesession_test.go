@@ -209,3 +209,63 @@ func TestOverlapIsSavedWithTheSession(t *testing.T) {
 		t.Errorf("restored overlap = %v", u.traceWin.overlap.Value)
 	}
 }
+
+func TestNegativeOverlapShrinksEveryShapeExceptTheBase(t *testing.T) {
+	u, _ := newTestUI(t)
+	u.showTraceWindow("x.png", tracePicture(), 0.5)
+	tw := u.traceWin
+	tw.blur.SetValue(0)
+	tw.tapped(20, 30)   // small star, 15 x 15 mm
+	tw.tapped(150, 130) // big body: the base
+	area := func(r *traceRegion) float64 {
+		var a float64
+		for _, p := range tw.tracePaths(r) {
+			a += polyArea(p.Points)
+		}
+		return a
+	}
+	star0, body0 := area(tw.regions[0]), area(tw.regions[1])
+	tw.overlap.SetValue(-1.0) // shrink by 1 mm = 2 px at 0.5 mm/px
+	if tw.overlapPx() != -2 {
+		t.Fatalf("overlapPx = %d, want -2", tw.overlapPx())
+	}
+	star1, body1 := area(tw.regions[0]), area(tw.regions[1])
+	if star1 >= star0*0.85 {
+		t.Errorf("the star should shrink: %.0f -> %.0f mm²", star0, star1)
+	}
+	if body1 != body0 {
+		t.Errorf("the base layer must keep its size: %.0f -> %.0f mm²", body0, body1)
+	}
+	tw.overlap.SetValue(0)
+	if got := area(tw.regions[0]); got != star0 {
+		t.Errorf("0 must restore the exact outline: %.0f vs %.0f", got, star0)
+	}
+}
+
+func TestInsetSurvivesSavingAndReopeningAndHasClearLabels(t *testing.T) {
+	u, _ := newTestUI(t)
+	u.showTraceWindow("x.png", tracePicture(), 0.5)
+	tw := u.traceWin
+	tw.tapped(20, 30)
+	tw.overlap.SetValue(-0.6)
+	s := tw.session()
+	if s.OverlapMM != -0.6 {
+		t.Fatalf("session overlap = %v", s.OverlapMM)
+	}
+	u.showTraceWindowWith("x.png", tracePicture(), 0.5, &s, "")
+	if u.traceWin.overlap.Value != -0.6 {
+		t.Errorf("restored inset = %v", u.traceWin.overlap.Value)
+	}
+	for _, c := range []struct {
+		us   unitSystem
+		mm   float64
+		want string
+	}{
+		{unitMM, 0, "off"}, {unitMM, 0.3, "grow 0.3 mm"}, {unitMM, -0.3, "shrink 0.3 mm"},
+		{unitInch, 0.3, "grow 0.012 in"}, {unitInch, -0.3, "shrink 0.012 in"},
+	} {
+		if got := c.us.overlapLabel(c.mm); got != c.want {
+			t.Errorf("overlapLabel(%v, %v) = %q, want %q", c.us, c.mm, got, c.want)
+		}
+	}
+}

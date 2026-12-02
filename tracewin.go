@@ -288,10 +288,10 @@ func (t *traceUI) content() fyne.CanvasObject {
 		}
 	}
 	t.overlapVal = widget.NewLabel("")
-	t.overlap = widget.NewSlider(0, 1.5)
+	t.overlap = widget.NewSlider(-1.5, 1.5)
 	t.overlap.Step = 0.1
-	t.overlapVal.SetText(t.ui.units().lengthLabel(0))
-	t.overlap.OnChanged = func(float64) { t.overlapVal.SetText(t.ui.units().lengthLabel(t.overlap.Value)) }
+	t.overlapVal.SetText(t.ui.units().overlapLabel(0))
+	t.overlap.OnChanged = func(float64) { t.overlapVal.SetText(t.ui.units().overlapLabel(t.overlap.Value)) }
 	t.overlap.OnChangeEnded = func(float64) {
 		if !t.loading {
 			t.remeasureAll()
@@ -355,7 +355,7 @@ func (t *traceUI) content() fyne.CanvasObject {
 		container.NewBorder(nil, nil, widget.NewLabel("Blur"), t.blurVal, t.blur),
 		container.NewBorder(nil, nil, widget.NewLabel("Colors"), t.colorsVal, t.colors),
 		container.NewBorder(nil, nil, widget.NewLabel("Ignore specks"), t.specksVal, t.specks),
-		container.NewBorder(nil, nil, widget.NewLabel("Overlap"), t.overlapVal, t.overlap),
+		container.NewBorder(nil, nil, widget.NewLabel("Overlap / inset"), t.overlapVal, t.overlap),
 		t.global,
 		t.holes,
 		t.autoMat,
@@ -540,8 +540,12 @@ func (t *traceUI) tracePaths(r *traceRegion) []cutcore.Path {
 		return nil
 	}
 	mask := r.Mask
-	if px := t.overlapPx(); px > 0 && r != t.baseRegion() {
-		mask = mask.Dilate(px) // grown a little so it overlaps what it sits against
+	if px := t.overlapPx(); px != 0 && r != t.baseRegion() {
+		if px > 0 {
+			mask = mask.Dilate(px) // grown a little so it overlaps what it sits against
+		} else {
+			mask = mask.Erode(-px) // shrunk a little so a band of the layer below shows
+		}
 	}
 	ps := cutcore.Trace(mask, cutcore.TraceOptions{MMPerPx: t.mmPerPx, FillHoles: r.FillHoles, MinArea: t.minAreaPx()})
 	for i := range ps {
@@ -552,7 +556,7 @@ func (t *traceUI) tracePaths(r *traceRegion) []cutcore.Path {
 }
 
 func (t *traceUI) refreshAll() {
-	if t.overlapMM() > 0 {
+	if t.overlapMM() != 0 {
 		t.remeasureAll() // which shape is the base can change as shapes come and go
 	}
 	t.rebuildOverlay()
@@ -1030,7 +1034,8 @@ func (t *traceUI) unitsChanged() {
 	t.updateStatus()
 }
 
-// overlapMM is the Overlap setting in millimeters.
+// overlapMM is the Overlap / inset setting in millimeters: positive grows each layer
+// (overlap), negative shrinks it (inset), 0 is off.
 func (t *traceUI) overlapMM() float64 {
 	if t.overlap == nil {
 		return 0
@@ -1038,13 +1043,18 @@ func (t *traceUI) overlapMM() float64 {
 	return t.overlap.Value
 }
 
-// overlapPx is the overlap in picture pixels (at least 1 when overlap is on).
+// overlapPx is the setting in picture pixels, with the same sign (never 0 unless the
+// setting is off).
 func (t *traceUI) overlapPx() int {
 	mm := t.overlapMM()
-	if mm <= 0 {
+	if mm == 0 {
 		return 0
 	}
-	return int(math.Max(1, math.Round(mm/t.mmPerPx)))
+	px := int(math.Max(1, math.Round(math.Abs(mm)/t.mmPerPx)))
+	if mm < 0 {
+		return -px
+	}
+	return px
 }
 
 // baseRegion is the biggest shape: the bottom layer everything else sits on. It is

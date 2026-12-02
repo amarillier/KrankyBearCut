@@ -19,8 +19,10 @@
 - Fixed: tracing the same picture twice could give slightly different outlines (the order the
   edges were walked was random), so Edit Trace did not reproduce exactly what was saved. Tracing
   is now deterministic.
-- Overlap: an optional Trace Picture setting (off by default) that grows every layer except the
-  base by a fraction of a millimeter, for pieces that sit side by side (Fill holes off).
+- Overlap / inset: an optional Trace Picture setting (off by default). Slide right to grow every
+  layer except the base by a fraction of a millimeter, for pieces that sit side by side (Fill
+  holes off). Slide left to shrink them, so a thin band of the layer beneath shows around each
+  upper layer, like the border of a mat. The base layer always keeps its size.
 - Units: File > Preferences > Units for lengths switches between inches and millimeters. The
   first time, the app picks inches on a US system and millimeters elsewhere. It applies to the
   Trace Picture finished width (which converts what you typed when you change the unit), shape

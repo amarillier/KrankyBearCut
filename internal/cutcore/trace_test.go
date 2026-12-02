@@ -305,3 +305,42 @@ func TestTraceIsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+func TestErodeShrinksAMaskAndUndoesDilate(t *testing.T) {
+	im := solid(60, 60, cWhite)
+	fillRect(im, image.Rect(15, 15, 45, 45), cBlack) // 30 x 30
+	m := Pick(im, 20, 20, PickOptions{Tolerance: 40})
+	if got := m.Erode(0).Count(); got != m.Count() {
+		t.Errorf("radius 0 changed the mask: %d -> %d", m.Count(), got)
+	}
+	e := m.Erode(3)
+	if e.At(16, 30) || e.At(43, 30) || e.At(30, 16) || e.At(30, 43) {
+		t.Error("the edge band should be gone")
+	}
+	if !e.At(19, 30) || !e.At(40, 30) {
+		t.Error("the inside must stay")
+	}
+	if e.Count() >= m.Count() {
+		t.Error("eroded mask should be smaller")
+	}
+	if !m.At(16, 30) {
+		t.Error("Erode must not change the original mask")
+	}
+	// A 4 px wide bar vanishes under a radius of 3 (it is thinner than twice that).
+	im2 := solid(60, 30, cWhite)
+	fillRect(im2, image.Rect(5, 12, 55, 16), cBlack)
+	bar := Pick(im2, 20, 13, PickOptions{Tolerance: 40})
+	if got := bar.Erode(3).Count(); got != 0 {
+		t.Errorf("a thin bar should disappear, %d px left", got)
+	}
+	// A shape that runs off the picture edge is not shrunk from that side.
+	im3 := solid(40, 40, cWhite)
+	fillRect(im3, image.Rect(0, 10, 20, 30), cBlack)
+	edge := Pick(im3, 5, 15, PickOptions{Tolerance: 40}).Erode(3)
+	if !edge.At(0, 20) {
+		t.Error("the side on the picture edge must stay")
+	}
+	if edge.At(18, 20) {
+		t.Error("the free side should shrink")
+	}
+}
