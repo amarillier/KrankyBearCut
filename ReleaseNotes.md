@@ -13,7 +13,8 @@ In rough order:
   detail. Clicking an area already works. Plan: an Auto-detect for line art (one piece per
   enclosed area, which today misses some); a Line edge choice (Inner / Center / Outer) that
   measures the line width and grows each piece into the line only; a Merge small areas
-  setting; and a click mode that adds an area to the selected shape. No line drawing or
+  setting; and a click mode that adds an area to the selected shape. A second sample picture (line
+  art, with its own guided exercise) once we have one that is free to ship. No line drawing or
   editing, so a large gap in a line would still leak.
 - Warnings for fragile pieces: flag pieces that are too thin or too small to cut cleanly.
 - A paper estimate per cardstock ("Dark brown: about half a sheet").
