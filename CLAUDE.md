@@ -69,7 +69,10 @@ Studio -> cut -> assemble). Fix what she finds before adding features.
    area to the selected shape; (e) Close small gaps only if a real leak appears. Lines: she has no pen in
    her cutter and probably wants none (maybe added by hand later) -> no black layer/pen export
    unless she asks. Second sample: test/LineArtDogCat.png (gitignored, only local) is the test
-   picture; do NOT bundle it unless its license is known (use a CC0/own drawing instead);
+   picture; do NOT bundle it unless its license is known (use a CC0/own drawing instead). Also
+   test/cat-and-dog-sharing-a-heart.png (talerie.com, CC BY-NC 4.0 per its page: non-commercial +
+   credit; NOT bundled, test only: NC conflicts with a GPL app others may redistribute). It is a
+   good stress test: yarn ball hatching, broken heart, open tail/whisker lines, tiny areas;
    a second sample needs a samples submenu/chooser (findSample finds one picture today) and a
    Help exercise measured after Auto-detect/Outer exist. Overlapping
    neighbors are expected with Outer; the mat layout separates them. No line drawing/editing.
