@@ -73,7 +73,8 @@ Studio -> cut -> assemble). Fix what she finds before adding features.
    test/cat-and-dog-sharing-a-heart.png (talerie.com, CC BY-NC 4.0 per its page: non-commercial +
    credit; NOT bundled, test only: NC conflicts with a GPL app others may redistribute). It is a
    good stress test: yarn ball hatching, broken heart, open tail/whisker lines, tiny areas;
-   a second sample needs a samples submenu/chooser (findSample finds one picture today) and a
+   assets/images/KrankyBearLineArt.svg/.png is our own original line-art bear (drawn from
+   scratch for this, safe to ship; NOT yet wired in as a sample); a second sample needs a samples submenu/chooser (findSample finds one picture today) and a
    Help exercise measured after Auto-detect/Outer exist. Overlapping
    neighbors are expected with Outer; the mat layout separates them. No line drawing/editing.
 3. Fragile/tiny piece warnings (flag pieces thinner or smaller than a cuttable size).
