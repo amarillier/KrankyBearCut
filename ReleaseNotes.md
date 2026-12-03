@@ -14,7 +14,9 @@ In rough order:
   Auto-detect mode for line art (one piece per enclosed area, background skipped); a click mode
   that adds an area to the selected shape (for example chest + front legs); and a black base
   silhouette with shrunk colored pieces on top, so the lines show without cutting thin ribbons.
-  Large gaps would still leak (no line drawing or editing). Try it on real clipart first.
+  Large gaps would still leak (no line drawing or editing). Found so far: a dog and cat line drawing already traces well with the color tools
+  (a black base layer plus white pieces on top), so build only what real clipart shows is needed;
+  the add-an-area click mode is the likeliest.
 - Warnings for fragile pieces: flag pieces that are too thin or too small to cut cleanly.
 - A paper estimate per cardstock ("Dark brown: about half a sheet").
 - Undo and redo inside the Trace Picture window.
