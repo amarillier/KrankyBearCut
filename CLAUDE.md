@@ -55,16 +55,22 @@ Studio -> cut -> assemble). Fix what she finds before adding features.
 
 1. Verify exports in real Silhouette Studio editions (Basic/Designer/Business): size, units
    (DXF is mm), orientation, dashed fold lines. [being tested by the user and his wife]
-2. Fragile/tiny piece warnings (flag pieces thinner or smaller than a cuttable size).
-3. Paper estimate per cardstock ("Dark brown: about half a sheet").
-4. Undo/redo inside the Trace window.
-5. Autosave a draft of an unfinished trace (today a trace closed without Create design is lost).
-6. Smaller ideas: mirror for iron-on vinyl; true curve fitting (fewer points, smoother cuts);
+2. Line-art clipart (black/white drawings): pieces = areas enclosed by lines. Contiguous
+   pick on white already works. Plan: Line edge Inner/Center/Outer (measure line width, grow
+   pieces by 0/half/full via Dilate); Close small gaps (dilate dark, flood, grow back);
+   Auto-detect for line art (one piece per enclosed area, skip background); click mode that
+   ADDS an area to the selected shape; black base silhouette + shrunk pieces (existing inset).
+   Prototype on the wife's real clipart first; no line drawing/editing. (Untested idea.)
+3. Fragile/tiny piece warnings (flag pieces thinner or smaller than a cuttable size).
+4. Paper estimate per cardstock ("Dark brown: about half a sheet").
+5. Undo/redo inside the Trace window.
+6. Autosave a draft of an unfinished trace (today a trace closed without Create design is lost).
+7. Smaller ideas: mirror for iron-on vinyl; true curve fitting (fewer points, smoother cuts);
    blade/force notes per material; on-screen assembly view next to the original picture
    (printing is NOT needed); a stepped (cumulative) inset for concentric designs; remember the
    Materials/Passes divider position; modifier key to zoom on trackpads; scale down huge
    pictures; convert remaining British spellings in old code comments.
-7. Low priority: DXF import (SVG + picture tracing cover most designs); direct USB cutter
+8. Low priority: DXF import (SVG + picture tracing cover most designs); direct USB cutter
    control (niche).
 
 ## Releasing

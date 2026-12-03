@@ -6,6 +6,15 @@ In rough order:
 
 - Check the exported DXF and SVG files in every Silhouette Studio edition (Basic, Designer,
   Business) and note any differences here. (Being tested now.)
+- Line-art clipart (black and white drawings, no colors): click an area enclosed by lines to
+  make a piece, or auto-detect one piece per enclosed area. Clicking inside the lines already
+  works; the plan adds: a "Line edge" choice (Inner / Center / Outer) that measures the line
+  width and sizes each piece to the inside, middle or outside of the line so pieces still fit;
+  "Close small gaps" so a tiny break in a line does not leak into the background; an
+  Auto-detect mode for line art (one piece per enclosed area, background skipped); a click mode
+  that adds an area to the selected shape (for example chest + front legs); and a black base
+  silhouette with shrunk colored pieces on top, so the lines show without cutting thin ribbons.
+  Large gaps would still leak (no line drawing or editing). Try it on real clipart first.
 - Warnings for fragile pieces: flag pieces that are too thin or too small to cut cleanly.
 - A paper estimate per cardstock ("Dark brown: about half a sheet").
 - Undo and redo inside the Trace Picture window.
