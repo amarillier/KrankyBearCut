@@ -16,7 +16,8 @@ In rough order:
   silhouette with shrunk colored pieces on top, so the lines show without cutting thin ribbons.
   Large gaps would still leak (no line drawing or editing). Found so far: a dog and cat line drawing already traces well with the color tools
   (a black base layer plus white pieces on top), so build only what real clipart shows is needed;
-  the add-an-area click mode is the likeliest.
+  Auto-detect missed some enclosed areas, though clicking into each one worked easily, so a
+  line-art Auto-detect (one piece per enclosed area) comes first, then the add-an-area click mode.
 - Warnings for fragile pieces: flag pieces that are too thin or too small to cut cleanly.
 - A paper estimate per cardstock ("Dark brown: about half a sheet").
 - Undo and redo inside the Trace Picture window.

@@ -62,8 +62,10 @@ Studio -> cut -> assemble). Fix what she finds before adding features.
    ADDS an area to the selected shape; black base silhouette + shrunk pieces (existing inset).
    No line drawing/editing. 2026-12-03: the dog/cat clipart ALREADY traces well with today's
    color tools (Auto-detect: black layer with Fill holes = silhouettes + eyes/noses as the base,
-   plus white pieces on top). So build only what her real clipart proves necessary; likeliest
-   is the add-an-area click mode. Line edge / gap closing wait for a real leak or fit problem.
+   plus white pieces on top). So build only what her real clipart proves necessary.
+   Finding: Auto-detect MISSED some enclosed areas of the dog/cat, but clicking into each area
+   worked easily -> line-art Auto-detect (flood every enclosed light area, one piece each, skip
+   the outside background) is now justified, then the add-an-area click mode. Line edge / gap closing wait for a real leak or fit problem.
 3. Fragile/tiny piece warnings (flag pieces thinner or smaller than a cuttable size).
 4. Paper estimate per cardstock ("Dark brown: about half a sheet").
 5. Undo/redo inside the Trace window.
