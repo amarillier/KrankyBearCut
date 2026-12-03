@@ -55,17 +55,20 @@ Studio -> cut -> assemble). Fix what she finds before adding features.
 
 1. Verify exports in real Silhouette Studio editions (Basic/Designer/Business): size, units
    (DXF is mm), orientation, dashed fold lines. [being tested by the user and his wife]
-2. Line-art clipart (black/white drawings): pieces = areas enclosed by lines. Contiguous
-   pick on white already works. Plan: Line edge Inner/Center/Outer (measure line width, grow
-   pieces by 0/half/full via Dilate); Close small gaps (dilate dark, flood, grow back);
-   Auto-detect for line art (one piece per enclosed area, skip background); click mode that
-   ADDS an area to the selected shape; black base silhouette + shrunk pieces (existing inset).
-   No line drawing/editing. 2026-12-03: the dog/cat clipart ALREADY traces well with today's
-   color tools (Auto-detect: black layer with Fill holes = silhouettes + eyes/noses as the base,
-   plus white pieces on top). So build only what her real clipart proves necessary.
-   Finding: Auto-detect MISSED some enclosed areas of the dog/cat, but clicking into each area
-   worked easily -> line-art Auto-detect (flood every enclosed light area, one piece each, skip
-   the outside background) is now justified, then the add-an-area click mode. Line edge / gap closing wait for a real leak or fit problem.
+2. Line-art clipart (black/white drawings). The wife's wanted result (2026-12-03): the black
+   lines are NOT cut as separate pieces; each cut piece is the white area PLUS its outline, out
+   to the OUTER edge of the line (dog head = whole white head + black outline). Tiny areas
+   (paws, toes, short separator lines) are too small for cardstock: absorb them into the larger
+   neighbor ("a body with paws is enough"). Already works: clicking an enclosed area (Auto-detect
+   misses some areas, clicking each is easy). Plan: (a) line-art Auto-detect = one piece per
+   enclosed light area, skip outside background; (b) Line edge Inner/Center/OUTER, Outer the
+   default for line art: measure line width (stroke width via distance transform), grow each
+   piece into the line only (geodesic dilate limited to dark pixels, so corners stay crisp);
+   (c) "Merge small areas" threshold that unions a small piece into its neighbor with the
+   longest shared border (opposite of Ignore specks, which drops); (d) click mode that ADDS an
+   area to the selected shape; (e) Close small gaps only if a real leak appears. Open question:
+   where do the lines come from at assembly (pen in Silhouette, print, none)? Overlapping
+   neighbors are expected with Outer; the mat layout separates them. No line drawing/editing.
 3. Fragile/tiny piece warnings (flag pieces thinner or smaller than a cuttable size).
 4. Paper estimate per cardstock ("Dark brown: about half a sheet").
 5. Undo/redo inside the Trace window.

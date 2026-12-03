@@ -6,18 +6,15 @@ In rough order:
 
 - Check the exported DXF and SVG files in every Silhouette Studio edition (Basic, Designer,
   Business) and note any differences here. (Being tested now.)
-- Line-art clipart (black and white drawings, no colors): click an area enclosed by lines to
-  make a piece, or auto-detect one piece per enclosed area. Clicking inside the lines already
-  works; the plan adds: a "Line edge" choice (Inner / Center / Outer) that measures the line
-  width and sizes each piece to the inside, middle or outside of the line so pieces still fit;
-  "Close small gaps" so a tiny break in a line does not leak into the background; an
-  Auto-detect mode for line art (one piece per enclosed area, background skipped); a click mode
-  that adds an area to the selected shape (for example chest + front legs); and a black base
-  silhouette with shrunk colored pieces on top, so the lines show without cutting thin ribbons.
-  Large gaps would still leak (no line drawing or editing). Found so far: a dog and cat line drawing already traces well with the color tools
-  (a black base layer plus white pieces on top), so build only what real clipart shows is needed;
-  Auto-detect missed some enclosed areas, though clicking into each one worked easily, so a
-  line-art Auto-detect (one piece per enclosed area) comes first, then the add-an-area click mode.
+- Line-art clipart (black and white drawings): each cut piece would be an enclosed white area
+  plus its outline, out to the outer edge of the line (the whole dog head including its black
+  outline); the black lines themselves are not cut. Tiny areas such as paws, toes and short
+  separator lines would be merged into the larger neighbor, since cardstock cannot show that
+  detail. Clicking an area already works. Plan: an Auto-detect for line art (one piece per
+  enclosed area, which today misses some); a Line edge choice (Inner / Center / Outer) that
+  measures the line width and grows each piece into the line only; a Merge small areas
+  setting; and a click mode that adds an area to the selected shape. No line drawing or
+  editing, so a large gap in a line would still leak.
 - Warnings for fragile pieces: flag pieces that are too thin or too small to cut cleanly.
 - A paper estimate per cardstock ("Dark brown: about half a sheet").
 - Undo and redo inside the Trace Picture window.
