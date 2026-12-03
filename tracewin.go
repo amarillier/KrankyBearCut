@@ -75,6 +75,14 @@ type traceUI struct {
 	regions []*traceRegion
 	sel     int // selected region, or -1
 
+	// The settings a NEW click uses. They follow the controls only when the user
+	// changes a control by hand: selecting a shape loads that shape's own values
+	// into the controls (auto-detect layers are Tolerance 6 / every match) and must
+	// not leak into the next shape.
+	nextTol    float64
+	nextGlobal bool
+	nextHoles  bool
+
 	view       *picView
 	list       *widget.List
 	status     *widget.Label
@@ -312,6 +320,7 @@ func (t *traceUI) content() fyne.CanvasObject {
 	t.autoMat.Checked = true
 	t.autoMat.OnChanged = func(bool) { t.updateStatus() }
 	t.holes.Checked = true // set directly: SetChecked would fire OnChanged before the window exists
+	t.nextTol, t.nextGlobal, t.nextHoles = t.tol.Value, false, true
 	t.tolVal.SetText("45")
 	t.blurVal.SetText("1")
 
@@ -378,8 +387,15 @@ func (t *traceUI) content() fyne.CanvasObject {
 
 // ── Regions ──────────────────────────────────────────────────────────────────
 
+// spec is a click using the controls as they show now (the selected shape's
+// values): used to cut an area out of that shape.
 func (t *traceUI) spec(x, y int) pickSpec {
 	return pickSpec{X: x, Y: y, Tol: t.tol.Value, Global: t.global.Checked}
+}
+
+// newSpec is a click that makes a new shape, using the remembered defaults.
+func (t *traceUI) newSpec(x, y int) pickSpec {
+	return pickSpec{X: x, Y: y, Tol: t.nextTol, Global: t.nextGlobal}
 }
 
 func (t *traceUI) pick(s pickSpec) *cutcore.Mask {
@@ -416,7 +432,7 @@ func (t *traceUI) tapped(x, y int) {
 			return
 		}
 	}
-	r := &traceRegion{Name: fmt.Sprintf("Shape %d", len(t.regions)+1), Add: t.spec(x, y), FillHoles: t.holes.Checked}
+	r := &traceRegion{Name: fmt.Sprintf("Shape %d", len(t.regions)+1), Add: t.newSpec(x, y), FillHoles: t.nextHoles}
 	t.recompute(r)
 	if r.Mask.Count() < 4 {
 		t.status.SetText("Nothing there to select - try a larger Tolerance or a smaller Ignore specks.")
@@ -461,10 +477,13 @@ func (t *traceUI) settingsChanged(blurChanged bool) {
 		if t.sel >= 0 {
 			t.list.Select(t.sel)
 		}
-	} else if t.sel >= 0 {
-		r := t.regions[t.sel]
-		r.Add.Tol, r.Add.Global, r.FillHoles = t.tol.Value, t.global.Checked, t.holes.Checked
-		t.recompute(r)
+	} else {
+		t.nextTol, t.nextGlobal, t.nextHoles = t.tol.Value, t.global.Checked, t.holes.Checked
+		if t.sel >= 0 {
+			r := t.regions[t.sel]
+			r.Add.Tol, r.Add.Global, r.FillHoles = t.tol.Value, t.global.Checked, t.holes.Checked
+			t.recompute(r)
+		}
 	}
 	t.refreshAll()
 }

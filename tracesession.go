@@ -75,9 +75,9 @@ func (t *traceUI) session() traceSession {
 	s := traceSession{
 		Picture: t.path, PictureName: filepath.Base(t.path),
 		WidthMM:   float64(t.src.Bounds().Dx()) * t.mmPerPx,
-		Tolerance: t.tol.Value, Blur: int(t.blur.Value), Colors: int(t.colors.Value),
+		Tolerance: t.nextTol, Blur: int(t.blur.Value), Colors: int(t.colors.Value),
 		SpecksMM2: t.specks.Value, OverlapMM: t.overlapMM(),
-		Global: t.global.Checked, FillHoles: t.holes.Checked, AutoMat: t.autoMat.Checked,
+		Global: t.nextGlobal, FillHoles: t.nextHoles, AutoMat: t.autoMat.Checked,
 	}
 	if abs, err := filepath.Abs(t.path); err == nil {
 		s.Picture = abs
@@ -104,6 +104,7 @@ func (t *traceUI) applySession(s traceSession) {
 	t.holes.SetChecked(s.FillHoles)
 	t.autoMat.SetChecked(s.AutoMat)
 	t.loading = false
+	t.nextTol, t.nextGlobal, t.nextHoles = s.Tolerance, s.Global, s.FillHoles
 
 	t.rebuildWork()
 	t.regions = nil

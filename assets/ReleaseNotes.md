@@ -31,6 +31,10 @@ In rough order:
 
 ## Version 0.2.0 - December 02, 2026
 
+- Fixed: after choosing a shape (especially an Auto-detect layer, which uses Tolerance 6 and
+  "Select every match"), the next click on the picture made a new shape with those same
+  settings and could select every similar area at once. New clicks now always use the settings
+  you last set yourself; choosing a shape only shows that shape's own values.
 - Edit a trace later: Create design now saves the trace beside the design
   (`<name>.svg.kbtrace.json`: the picture, every slider and every shape with its clicks). Open
   the design and choose File > Edit Trace of This Design to bring the window back exactly as

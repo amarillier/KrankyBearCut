@@ -482,3 +482,39 @@ func TestTraceWindowRemembersItsSize(t *testing.T) {
 		t.Errorf("bad saved size gave %v", got)
 	}
 }
+
+// Selecting an auto-detect layer loads its settings (Tolerance 6, every match) into
+// the controls; the NEXT click must still use the defaults, not those.
+func TestSelectingAShapeDoesNotChangeSettingsForNewClicks(t *testing.T) {
+	u, _ := newTestUI(t)
+	tw := &traceUI{ui: u, src: tracePicture(), mmPerPx: 0.5, sel: -1}
+	tw.work = tw.src
+	tw.win = u.app.NewWindow("trace")
+	tw.win.SetContent(tw.content())
+	tw.view.SetImage(tw.src)
+	tw.colors.SetValue(3)
+	tw.runAutoDetect()
+
+	tw.selectRegion(0) // an auto layer: Tolerance 6, every match
+	if !tw.global.Checked || tw.tol.Value != 6 {
+		t.Fatalf("selecting a layer should show its own settings; got tol %v global %v", tw.tol.Value, tw.global.Checked)
+	}
+	tw.tapped(5, 5) // the white page: not part of any layer
+	r := tw.regions[len(tw.regions)-1]
+	if r.Add.Global || r.Add.Tol != 45 {
+		t.Errorf("new shape inherited the selected layer's settings: tol %v global %v", r.Add.Tol, r.Add.Global)
+	}
+
+	// A control the user moves by hand DOES become the default for later clicks.
+	tw.deselect()
+	tw.tol.SetValue(20)
+	tw.tapped(150, 20) // dark body edge region already a layer? use a fresh spot instead
+	tw.tapped(120, 70) // the white cheek inside the body
+	r = tw.regions[len(tw.regions)-1]
+	if r.Add.Tol != 20 {
+		t.Errorf("hand-set tolerance was not used for the next shape: %v", r.Add.Tol)
+	}
+	if got := tw.session(); got.Tolerance != 20 || got.Global {
+		t.Errorf("session should save the click defaults, got tol %v global %v", got.Tolerance, got.Global)
+	}
+}
